@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<link rel="stylesheet" href="/play/_shared/ai-games.css" />
+<title>AI or Human</title>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/ai-or-human/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <header class="topbar">
+    <div class="stats">
+      <span class="pill">Score <b id="score" class="lime">0</b></span>
+      <span class="pill">Streak <b id="streak">0</b></span>
+      <span class="pill">Best streak <b id="best">0</b></span>
+    </div>
+    <span class="pill" id="progress">1 / 10</span>
+  </header>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="card-head">
+        <p class="eyebrow" style="margin:0">Whose words?</p>
+        <span class="counter" id="counter">Passage 1 of 10</span>
+      </div>
+      <div class="passage" id="passage"></div>
+      <div class="options" id="options">
+        <button class="option" type="button" data-answer="ai"><span class="key">1</span><span class="label">AI wrote this</span></button>
+        <button class="option" type="button" data-answer="human"><span class="key">2</span><span class="label">A human wrote this</span></button>
+      </div>
+      <div class="feedback" id="feedback" hidden>
+        <strong id="feedbackTitle"></strong>
+        <p id="feedbackText"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="nextBtn" type="button" hidden>Next passage</button>
+      </div>
+      <p class="note">AI or Human is a style game, not an AI detector. The passages were written for this game.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ai-panel">
+    <div class="ai-icon"><img src="/images/ai/ai-or-human.webp" alt="" width="80" height="80" /></div>
+  <p class="eyebrow">Tappzo AI Lab · Original mini game</p>
+  <h1 id="overlayTitle">AI or Human</h1>
+  <p id="overlayText">Read a short passage and decide whether a person or an AI wrote it. Choose your answer, see the reveal and try to build a streak.</p>
+  <div class="score-line" id="scoreLine"></div>
+  <button class="btn" id="startBtn" type="button">Start game</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ITEMS = [
+    { text: 'Public libraries are important community spaces. They offer books, internet access, and quiet places to study. By supporting libraries, cities can help residents learn and connect.', label: 'ai', explain: 'It sounds smooth and balanced, but every sentence is a broad, safe claim. There is no specific library, person or detail.' },
+    { text: "The library on Fifth had one radiator that clanked like a spoon in a mug. Mrs. Alvarez kept a paper cup of pencils by the returns desk because, she said, 'a person should never have to ask for a pencil twice.'", label: 'human', explain: 'A particular radiator, a named librarian and a quoted line — these are the kind of small, specific details a person tends to include.' },
+    { text: 'A balanced breakfast can help you start the day. Try to include protein, whole grains, and fruit. Small changes to your morning routine can make a big difference.', label: 'ai', explain: 'Generic advice in tidy parallel sentences. The passage lists categories but never mentions a real meal, person or place.' },
+    { text: 'My dad made the same breakfast every Sunday: two eggs with the yolks broken on purpose, toast cut into triangles, and a little mound of salt on the edge of the plate. He never measured anything.', label: 'human', explain: 'The oddly specific rule about broken yolks and toast triangles feels like a remembered habit, not a recommendation.' },
+    { text: 'City parks provide opportunities for recreation and relaxation. They can improve air quality and bring neighbours together. Investing in green spaces benefits everyone.', label: 'ai', explain: 'A polished list of benefits with no named park or personal observation. It reads like a summary paragraph.' },
+    { text: 'At the end of our street there was a park with one swing that squeaked in B-flat, or close enough. The older kids said if you pumped hard enough you could see the river; I never did, but I kept trying.', label: 'human', explain: 'The detail about the swing squeaking in B-flat and the older kids\' claim are particular and slightly unsure — a human texture.' },
+    { text: 'Time management is an essential skill for students. Breaking tasks into smaller steps and setting deadlines can help reduce stress. Remember to take breaks and stay organized.', label: 'ai', explain: 'Helpful, generic advice with no anecdote or specific context. The tone is even and instructional throughout.' },
+    { text: "I kept a list of every bus I missed taped inside my kitchen cupboard. On the back of the 1987 one I wrote, in pencil: 'not my fault — the driver waved.'", label: 'human', explain: 'The taped list, the year and the pencilled excuse are idiosyncratic details that make the scene feel lived in.' },
+    { text: 'Technology has changed the way we communicate. Messaging apps allow people to stay connected and share information quickly. However, it is important to use technology responsibly.', label: 'ai', explain: 'A balanced two-sided summary: benefits followed by a caution. It is plausible but has no specific app or experience.' },
+    { text: "My grandmother taped a recipe card to the inside of a cabinet door. The card had a coffee ring on it and said 'bake until it smells right' instead of a time. I still don't know what temperature she meant.", label: 'human', explain: 'The coffee ring and the vague baking instruction are the sort of imperfect, specific memory that is hard to invent on purpose.' }
+  ];
+
+  const passageEl = document.getElementById('passage');
+  const optionsEl = document.getElementById('options');
+  const optionEls = [...optionsEl.querySelectorAll('.option')];
+  const feedbackEl = document.getElementById('feedback');
+  const feedbackTitle = document.getElementById('feedbackTitle');
+  const feedbackText = document.getElementById('feedbackText');
+  const nextBtn = document.getElementById('nextBtn');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const scoreLine = document.getElementById('scoreLine');
+  const startBtn = document.getElementById('startBtn');
+  const scoreEl = document.getElementById('score');
+  const streakEl = document.getElementById('streak');
+  const bestEl = document.getElementById('best');
+  const progressEl = document.getElementById('progress');
+  const counterEl = document.getElementById('counter');
+  const KEY = 'bgh-ai-or-human-best-streak';
+
+  let items = [];
+  let index = 0;
+  let score = 0;
+  let streak = 0;
+  let best = 0;
+  let answered = false;
+  let state = 'ready';
+
+  try { best = Number(localStorage.getItem(KEY) || 0) || 0; } catch {}
+  bestEl.textContent = String(best);
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function updateHud() {
+    scoreEl.textContent = String(score);
+    streakEl.textContent = String(streak);
+    bestEl.textContent = String(best);
+    progressEl.textContent = `${Math.min(index + 1, items.length)} / ${items.length}`;
+    counterEl.textContent = `Passage ${Math.min(index + 1, items.length)} of ${items.length}`;
+  }
+  function render() {
+    const item = items[index];
+    answered = false;
+    passageEl.textContent = item.text;
+    feedbackEl.hidden = true;
+    nextBtn.hidden = true;
+    optionEls.forEach((btn) => {
+      btn.classList.remove('correct', 'wrong', 'chosen');
+      btn.disabled = false;
+    });
+    updateHud();
+  }
+  function start() {
+    items = shuffle(ITEMS);
+    index = 0; score = 0; streak = 0; answered = false;
+    overlay.classList.add('hidden');
+    startBtn.blur();
+    state = 'playing';
+    render();
+  }
+  function answer(choice) {
+    if (state !== 'playing' || answered) return;
+    answered = true;
+    const item = items[index];
+    const correct = choice === item.label;
+    if (correct) { score++; streak++; if (streak > best) { best = streak; try { localStorage.setItem(KEY, String(best)); } catch {} } }
+    else { streak = 0; }
+    optionEls.forEach((btn) => {
+      const val = btn.dataset.answer;
+      if (val === item.label) btn.classList.add('correct');
+      if (val === choice && !correct) btn.classList.add('wrong');
+      if (val === choice) btn.classList.add('chosen');
+      btn.disabled = true;
+    });
+    feedbackEl.hidden = false;
+    feedbackEl.className = `feedback ${correct ? 'good' : 'bad'}`;
+    feedbackTitle.textContent = correct ? 'Correct!' : 'Not quite.';
+    feedbackText.textContent = `This passage was written by ${item.label === 'ai' ? 'an AI' : 'a human'}. ${item.explain}`;
+    nextBtn.hidden = false;
+    nextBtn.textContent = index === items.length - 1 ? 'See results' : 'Next passage';
+    updateHud();
+  }
+  function next() {
+    if (state !== 'playing' || !answered) return;
+    index++;
+    if (index >= items.length) { finish(); return; }
+    render();
+  }
+  function finish() {
+    state = 'results';
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = 'Round complete';
+    const pct = score / items.length;
+    overlayText.textContent = pct >= 0.8 ? 'Sharp eye. You read the texture, not just the topic.' : pct >= 0.5 ? 'A solid read. A few passages are deliberately tricky.' : 'The reveals are the fun part. Try another round and look for concrete details.';
+    scoreLine.innerHTML = `<span class="pill">Score <b>${score} / ${items.length}</b></span><span class="pill">Best streak <b>${best}</b></span>`;
+    startBtn.textContent = 'Play again';
+  }
+
+  optionEls.forEach((btn) => btn.addEventListener('click', () => answer(btn.dataset.answer)));
+  nextBtn.addEventListener('click', next);
+  startBtn.addEventListener('click', start);
+
+  document.addEventListener('keydown', (e) => {
+    if (state === 'ready' || state === 'results') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } return; }
+    if (state !== 'playing') return;
+    if (!answered) {
+      if (e.key === '1') { e.preventDefault(); answer('ai'); }
+      if (e.key === '2') { e.preventDefault(); answer('human'); }
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+  });
+
+  // expose minimal state for the host QA harness, not user-facing
+  window.__aiGame = { slug: 'ai-or-human', getState: () => ({ state, index: index + 1, score, streak, best, answered }) };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /play/
+Disallow: /search/
+
+Sitemap: https://tappzo.com/sitemap-index.xml

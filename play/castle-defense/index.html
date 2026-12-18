@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<title>Castle Defense</title>
+<style>
+  :root { --navy:#0a1220; --ink:#f4f7ff; --muted:#9fb0cf; --lime:#c9ff7a; --violet:#7c6cff; --teal:#17c7b6; --amber:#ffb703; --coral:#ff6b6b; --frost:#7cc7ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .game-shell { position: relative; width: 100%; min-height: 100%; display: flex; flex-direction: column; background: radial-gradient(800px 400px at 85% 0%, #1b1830, transparent 65%), #0a1220; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(8,14,28,.72); z-index: 3; }
+  .stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: rgba(255,255,255,.05); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill b { color: #fff; font-size: 13px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--lime); color: #10170a; font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: .45; cursor: default; filter: none; }
+  .btn:focus-visible, .tower-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .btn-ghost { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.16); }
+  .stage { position: relative; flex: 0 0 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  canvas:focus { outline: none; }
+  canvas { display: block; width: 100%; height: auto; max-width: 100%; max-height: none; border-radius: 12px; touch-action: none; background: #0b1322; }
+  .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center; padding: 8px 12px 10px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,14,28,.72); z-index: 3; }
+  .tower-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(255,255,255,.05); color: #dfe7f8; font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+  .tower-btn small { font-size: 10px; font-weight: 700; color: var(--amber); }
+  .tower-btn.selected { border-color: var(--lime); background: rgba(201,255,122,.12); color: #fff; box-shadow: 0 0 0 1px rgba(201,255,122,.32) inset; }
+  .tower-btn:disabled { opacity: .45; cursor: default; }
+  .hint { flex: 1 1 100%; text-align: center; color: #8fa0be; font-size: 11px; padding-top: 2px; }
+  .overlay { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(6,11,24,.78); backdrop-filter: blur(5px); }
+  .overlay.hidden { display: none; }
+  .overlay .eyebrow { margin: 0; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+  .overlay h1 { margin: 0; font-size: clamp(28px, 4.8vw, 52px); line-height: 1.02; letter-spacing: -.04em; }
+  .overlay p { margin: 0; max-width: 46ch; color: #c4cde2; font-size: clamp(13px, 1.7vw, 16px); line-height: 1.5; }
+  @media (max-width: 560px) { .topbar { padding: 8px 10px; } .pill { padding: 5px 8px; font-size: 11px; } .toolbar { padding: 6px 8px 8px; gap: 5px; } .tower-btn { min-height: 40px; padding: 5px 8px; font-size: 11px; } .btn { min-height: 38px; padding: 8px 12px; font-size: 12px; } }
+</style>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/castle-defense/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <header class="topbar">
+    <div class="stats">
+      <span class="pill">🪙 Gold <b id="gold">210</b></span>
+      <span class="pill">❤️ Hearts <b id="hearts">14</b></span>
+      <span class="pill">🌊 Wave <b id="wave">0/5</b></span>
+    </div>
+    <button class="btn" id="startWave" type="button">Start wave 1</button>
+  </header>
+
+  <div class="stage">
+    <canvas tabindex="0" id="game" width="960" height="540" aria-label="Castle Defense: place defenders on three lanes and stop attackers before they reach the castle."></canvas>
+    <div class="overlay" id="overlay">
+      <p class="eyebrow">Original mini game</p>
+      <h1 id="overlayTitle">Defend the castle</h1>
+      <p id="overlayText">Attackers march down three lanes toward your castle. Place defenders on the marked slots, earn gold from defeated enemies and survive all five waves.</p>
+      <button class="btn" id="startBtn" type="button">Start defending</button>
+    </div>
+  </div>
+
+  <footer class="toolbar">
+    <button class="tower-btn selected" type="button" data-type="archer">🏹 Archer <small>$40</small></button>
+    <button class="tower-btn" type="button" data-type="mage">🔮 Mage <small>$65</small></button>
+    <button class="btn btn-ghost" id="upgradeBtn" type="button" disabled>Upgrade</button>
+    <span class="hint" id="hint">Pick a defender, then click a lane slot.</span>
+  </footer>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540;
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const startBtn = document.getElementById('startBtn');
+  const startWaveBtn = document.getElementById('startWave');
+  const upgradeBtn = document.getElementById('upgradeBtn');
+  const hintEl = document.getElementById('hint');
+  const goldEl = document.getElementById('gold');
+  const heartsEl = document.getElementById('hearts');
+  const waveEl = document.getElementById('wave');
+  const towerButtons = [...document.querySelectorAll('.tower-btn')];
+
+  // Tappzo Moonlit Keep sprite pack (towers/enemies/projectiles/VFX); fallback = original shapes.
+  const IMG = {};
+  function loadAsset(key, src) { const img = new Image(); img.decoding = 'async'; img.src = src; IMG[key] = img; }
+  for (const type of ["archer", "mage"]) for (let lvl = 1; lvl <= 3; lvl++) loadAsset(`tower-${type}-l${lvl}`, `assets/towers/tower-${type}-l${lvl}.png`);
+  for (const kind of ["goblin", "wolf", "orc", "ogre"]) loadAsset(`enemy-${kind}`, `assets/enemies/enemy-${kind}.png`);
+  loadAsset("proj-arrow", "assets/projectiles/arrow.png");
+  loadAsset("proj-orb", "assets/projectiles/orb.png");
+  for (let i = 1; i <= 8; i++) loadAsset(`fx-${i}`, `assets/fx/upgrade-${String(i).padStart(2, "0")}.png`);
+
+  const LANES = [170, 282, 394];
+  const SLOT_X = [300, 520, 740];
+  const CASTLE_X = 128;
+  const TOTAL_WAVES = 5;
+  const TYPES = {
+    archer: { key: 'archer', name: 'Archer', cost: 40, range: 260, damage: 7, rate: 0.48, projSpeed: 680, color: '#c9ff7a', icon: '🏹' },
+    mage: { key: 'mage', name: 'Mage', cost: 65, range: 235, damage: 18, rate: 1.05, projSpeed: 460, splash: 30, color: '#9b8cff', icon: '🔮' }
+  };
+
+  let gold = 210, hearts = 14, wave = 0, waveActive = false, spawnLeft = 0, spawnTimer = 0, spawnInterval = 0.66;
+  let gameState = 'ready';
+  let selectedType = 'archer', selectedDefender = null;
+  let defenders = [], enemies = [], projectiles = [], effects = [];
+  let nowSec = 0;
+
+  function slots() { const out = []; LANES.forEach((y, lane) => SLOT_X.forEach(x => out.push({ x, y, lane }))); return out; }
+  const SLOTS = slots();
+
+  function updateHud() {
+    goldEl.textContent = String(gold);
+    heartsEl.textContent = String(hearts);
+    waveEl.textContent = `${wave}/${TOTAL_WAVES}`;
+    if (gameState !== 'playing') startWaveBtn.disabled = true;
+    else if (waveActive) { startWaveBtn.disabled = true; startWaveBtn.textContent = 'Wave in progress'; }
+    else if (wave >= TOTAL_WAVES) { startWaveBtn.disabled = true; startWaveBtn.textContent = 'All waves cleared'; }
+    else { startWaveBtn.disabled = false; startWaveBtn.textContent = `Start wave ${wave + 1}`; }
+    towerButtons.forEach(b => {
+      b.classList.toggle('selected', b.dataset.type === selectedType);
+      b.disabled = gameState !== 'playing' || gold < TYPES[b.dataset.type].cost;
+    });
+    if (selectedDefender) {
+      const cost = upgradeCost(selectedDefender);
+      upgradeBtn.disabled = selectedDefender.level >= 3 || gold < cost;
+      upgradeBtn.textContent = selectedDefender.level >= 3 ? 'Max level' : `Upgrade $${cost}`;
+    } else { upgradeBtn.disabled = true; upgradeBtn.textContent = 'Upgrade'; }
+  }
+  function setHint(t) { hintEl.textContent = t; }
+
+  function reset() {
+    gold = 210; hearts = 14; wave = 0; waveActive = false; spawnLeft = 0; spawnTimer = 0; spawnInterval = 0.66;
+    gameState = 'playing'; selectedType = 'archer'; selectedDefender = null;
+    defenders = []; enemies = []; projectiles = []; effects = [];
+    setHint('Pick a defender, then click a lane slot.');
+    updateHud(); draw();
+  }
+  function start() { startBtn.blur(); reset(); overlay.classList.add('hidden'); }
+  function end(won) {
+    gameState = won ? 'won' : 'lost'; waveActive = false;
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = won ? 'The castle stands!' : 'The castle has fallen';
+    overlayText.textContent = won
+      ? `You held all ${TOTAL_WAVES} waves with ${hearts} heart${hearts === 1 ? '' : 's'} left. Try a different defender mix for a higher score.`
+      : `The attackers broke through on wave ${wave}. Try covering all three lanes earlier and upgrading your busiest defender.`;
+    startBtn.textContent = 'Play again';
+    updateHud();
+  }
+  function upgradeCost(d) { return Math.round(d.base.cost * (d.level === 1 ? 0.8 : 1.25)); }
+  function statsFor(base, level) {
+    return {
+      range: base.range + (level - 1) * 22,
+      damage: Math.round(base.damage * [1, 1.55, 2.25][level - 1]),
+      rate: base.rate * [1, 0.9, 0.82][level - 1],
+      splash: base.splash ? base.splash + (level - 1) * 6 : 0
+    };
+  }
+  function buildDefender(slot) {
+    const base = TYPES[selectedType];
+    if (gold < base.cost) { setHint(`Not enough gold for ${base.name}.`); return; }
+    gold -= base.cost;
+    const d = { slot, x: slot.x, y: slot.y, lane: slot.lane, base, level: 1, cooldown: 0, ...statsFor(base, 1) };
+    defenders.push(d); selectedDefender = d;
+    setHint(`${base.name} placed on lane ${slot.lane + 1}. Click it to upgrade.`);
+    updateHud();
+  }
+  function upgradeSelected() {
+    if (!selectedDefender || selectedDefender.level >= 3) return;
+    const cost = upgradeCost(selectedDefender);
+    if (gold < cost) { setHint('Not enough gold for that upgrade.'); return; }
+    gold -= cost; selectedDefender.upgradeFrom = selectedDefender.level; selectedDefender.level++; selectedDefender.upgradeStart = nowSec;
+    Object.assign(selectedDefender, statsFor(selectedDefender.base, selectedDefender.level));
+    setHint(`${selectedDefender.base.name} upgraded to level ${selectedDefender.level}.`);
+    updateHud();
+  }
+  function spawnEnemy(lane) {
+    const boss = wave === TOTAL_WAVES && spawnLeft === 1;
+    let hp = 30 + wave * 16, speed = 34 + wave * 3, reward = 7 + wave;
+    if (boss) { hp *= 3; speed *= 0.72; reward *= 5; }
+    const kind = boss ? 'ogre' : (wave >= 4 ? 'orc' : (wave >= 2 ? 'wolf' : 'goblin'));
+    enemies.push({ x: 1010, y: LANES[lane], lane, hp, maxHp: hp, speed, reward, boss, kind, radius: boss ? 18 : 12, slowUntil: 0, dead: false });
+  }
+  function startWave() {
+    if (gameState !== 'playing' || waveActive || wave >= TOTAL_WAVES) return;
+    wave++; waveActive = true; spawnLeft = 4 + wave * 2; spawnTimer = 0; spawnInterval = Math.max(0.4, 0.72 - wave * 0.045);
+    setHint(`Wave ${wave} incoming — ${spawnLeft} attackers across three lanes.`);
+    updateHud(); draw();
+  }
+  function damageEnemy(e, amount, now) {
+    if (e.dead) return;
+    e.hp -= amount;
+    if (e.hp <= 0) { e.dead = true; gold += e.reward; updateHud(); effects.push({ x: e.x, y: e.y - 14, text: `+${e.reward}`, life: 0.75, max: 0.75, color: '#ffd76a' }); }
+  }
+
+  function update(dt, now) {
+    if (gameState !== 'playing') return;
+    if (waveActive && spawnLeft > 0) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) { spawnEnemy(Math.floor(Math.random() * 3)); spawnLeft--; spawnTimer = spawnInterval; }
+    }
+    for (const e of enemies) {
+      if (e.dead) continue;
+      e.x -= e.speed * dt;
+      if (e.x <= CASTLE_X + 30) {
+        e.dead = true; hearts--; updateHud();
+        effects.push({ x: e.x, y: e.y - 14, text: '-1 heart', life: 0.85, max: 0.85, color: '#ff7a7a' });
+        if (hearts <= 0) { end(false); return; }
+      }
+    }
+    for (const d of defenders) {
+      d.cooldown -= dt;
+      if (d.cooldown > 0) continue;
+      let target = null;
+      for (const e of enemies) {
+        if (e.dead || e.lane !== d.lane) continue;
+        if (Math.abs(e.x - d.x) <= d.range) { if (!target || e.x < target.x) target = e; }
+      }
+      if (target) {
+        d.cooldown = d.rate;
+        projectiles.push({ x: d.x, y: d.y, target, damage: d.damage, splash: d.splash, speed: d.base.projSpeed, color: d.base.color, lastX: target.x, lastY: target.y });
+      }
+    }
+    for (const p of projectiles) {
+      if (!p.target || p.target.dead) { p.hit = true; continue; }
+      p.lastX = p.target.x; p.lastY = p.target.y;
+      const dx = p.lastX - p.x, dy = p.lastY - p.y;
+      const dist = Math.hypot(dx, dy), move = p.speed * dt;
+      if (dist <= move + 4) {
+        if (p.splash) {
+          for (const e of enemies) {
+            if (!e.dead && Math.abs(e.x - p.lastX) <= p.splash && Math.abs(e.y - p.lastY) <= p.splash + 20) damageEnemy(e, p.damage, now);
+          }
+        } else if (!p.target.dead) damageEnemy(p.target, p.damage, now);
+        p.hit = true;
+        effects.push({ x: p.lastX, y: p.lastY, text: '', life: 0.22, max: 0.22, color: p.color, ring: true });
+      } else { p.x += (dx / dist) * move; p.y += (dy / dist) * move; }
+    }
+    for (const fx of effects) fx.life -= dt;
+    effects = effects.filter(fx => fx.life > 0);
+    enemies = enemies.filter(e => !e.dead);
+    projectiles = projectiles.filter(p => !p.hit);
+    if (hearts <= 0 && gameState === 'playing') { end(false); return; }
+    if (waveActive && spawnLeft === 0 && enemies.length === 0) {
+      waveActive = false;
+      if (wave >= TOTAL_WAVES) { updateHud(); end(true); return; }
+      setHint(`Wave ${wave} cleared. Add a defender or upgrade, then start wave ${wave + 1}.`);
+      updateHud();
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawCastle() {
+    // walls
+    ctx.save();
+    ctx.fillStyle = '#1a2440'; ctx.fillRect(40, 90, 92, 380);
+    ctx.fillStyle = '#243356'; ctx.fillRect(40, 90, 92, 30); ctx.fillRect(40, 150, 92, 25);
+    // battlements
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = '#2c3d66'; ctx.fillRect(40 + i * 20, 74, 12, 18); }
+    // gate
+    ctx.fillStyle = '#0b1222'; roundRect(64, 320, 46, 150, 22); ctx.fill();
+    ctx.fillStyle = '#ffb703'; ctx.beginPath(); ctx.arc(100, 396, 3, 0, 6.283); ctx.fill();
+    // tower
+    ctx.fillStyle = '#22305a'; ctx.fillRect(86, 40, 34, 70);
+    ctx.fillStyle = '#7c6cff'; ctx.beginPath(); ctx.moveTo(82, 42); ctx.lineTo(103, 10); ctx.lineTo(124, 42); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c9ff7a'; ctx.beginPath(); ctx.arc(103, 22, 3, 0, 6.283); ctx.fill();
+    // flag
+    ctx.fillStyle = '#c9ff7a'; ctx.fillRect(102, 10, 2, 22); ctx.beginPath(); ctx.moveTo(104, 10); ctx.lineTo(122, 16); ctx.lineTo(104, 22); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  const backdrop = new Image();
+  backdrop.src = 'assets/backdrop.webp';
+
+  function imgReady(img) { return !!(img && img.complete && img.naturalWidth > 0); }
+
+  function draw() {
+    if (backdrop.complete && backdrop.naturalWidth > 0) {
+      ctx.drawImage(backdrop, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(5,10,22,.42)'; ctx.fillRect(0, 0, W, H);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#17142c'); bg.addColorStop(.6, '#101b2c'); bg.addColorStop(1, '#0a1220');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    }
+    // sky glow
+    const glow = ctx.createRadialGradient(800, 60, 10, 800, 60, 300);
+    glow.addColorStop(0, 'rgba(255,183,3,.14)'); glow.addColorStop(1, 'rgba(255,183,3,0)');
+    ctx.fillStyle = glow; ctx.fillRect(500, 0, 460, 380);
+    // stars
+    for (let i = 0; i < 50; i++) {
+      const x = (i * 197 + 31) % W, y = (i * 89 + 17) % 260;
+      ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(nowSec * 0.8 + i));
+      ctx.fillStyle = '#dfe8ff'; ctx.beginPath(); ctx.arc(x, y, 1.2, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // lanes
+    LANES.forEach((y, i) => {
+      const g = ctx.createLinearGradient(150, 0, W, 0);
+      g.addColorStop(0, 'rgba(255,183,3,.05)'); g.addColorStop(1, 'rgba(124,108,255,.07)');
+      ctx.fillStyle = g; roundRect(150, y - 34, 800, 68, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(170, y - 34); ctx.lineTo(950, y - 34); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.moveTo(170, y + 34); ctx.lineTo(950, y + 34); ctx.stroke();
+      // lane label
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = '700 10px ui-sans-serif, system-ui'; ctx.textAlign = 'left'; ctx.fillText(`LANE ${i + 1}`, 160, y - 24);
+    });
+
+    // The moonlit backdrop already contains the keep; keep the old vector castle only as fallback.
+    if (!(backdrop.complete && backdrop.naturalWidth > 0)) drawCastle();
+
+    // slots
+    for (const s of SLOTS) {
+      const occupied = defenders.some(d => d.slot === s);
+      if (occupied) continue;
+      ctx.save();
+      ctx.strokeStyle = selectedType ? 'rgba(201,255,122,.45)' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.arc(s.x, s.y - 4, 25, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(8,16,30,.66)'; ctx.beginPath(); ctx.arc(s.x, s.y - 4, 23, 0, 6.283); ctx.fill();
+      ctx.fillStyle = selectedType ? 'rgba(201,255,122,.65)' : 'rgba(255,255,255,.23)';
+      ctx.font = '700 17px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', s.x, s.y - 3);
+      ctx.restore();
+    }
+
+    if (selectedDefender) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(201,255,122,.5)'; ctx.fillStyle = 'rgba(201,255,122,.05)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+      ctx.beginPath(); ctx.arc(selectedDefender.x, selectedDefender.y - 4, selectedDefender.range, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // defenders + upgrade animation
+    for (const d of defenders) {
+      const upAge = d.upgradeStart != null ? nowSec - d.upgradeStart : 999;
+      const showLevel = upAge >= 0 && upAge < 0.32 && d.upgradeFrom ? d.upgradeFrom : d.level;
+      const spr = IMG[`tower-${d.base.key}-l${showLevel}`];
+      ctx.save();
+      if (selectedDefender === d) {
+        ctx.strokeStyle = 'rgba(201,255,122,.9)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(d.x, d.y + 8, 30, 0, 6.283); ctx.stroke();
+      }
+      if (imgReady(spr)) {
+        const size = 112;
+        ctx.drawImage(spr, d.x - size / 2, d.y + 28 - size, size, size);
+      } else {
+        ctx.translate(d.x, d.y - 4);
+        ctx.shadowColor = d.base.color; ctx.shadowBlur = 16;
+        ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 6.283); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = d.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 20, 0, 6.283); ctx.stroke();
+        ctx.font = '800 19px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.base.icon, 0, 1);
+      }
+      for (let i = 0; i < d.level; i++) { ctx.fillStyle = '#ffe9a3'; ctx.beginPath(); ctx.arc(d.x - 8 + i * 8, d.y + 36, 2.6, 0, 6.283); ctx.fill(); }
+      if (upAge >= 0 && upAge < 1.0) {
+        const idx = Math.min(7, Math.floor(upAge / 0.08));
+        const fx = IMG[`fx-${idx + 1}`];
+        if (imgReady(fx)) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, upAge - 0.72) / 0.28);
+          ctx.drawImage(fx, d.x - 98, d.y - 68, 196, 196); ctx.restore();
+        }
+        if (upAge > 0.92) d.upgradeStart = null;
+      }
+      ctx.restore();
+    }
+
+    // enemies
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const bob = Math.sin(nowSec * 5 + e.x * 0.02) * 2;
+      const spr = IMG[`enemy-${e.kind || 'goblin'}`];
+      const size = e.boss ? 70 : 44;
+      ctx.save();
+      if (imgReady(spr)) {
+        ctx.drawImage(spr, e.x - size / 2, e.y - size / 2 - 6 + bob, size, size);
+      } else {
+        ctx.translate(e.x, e.y - 4 + bob);
+        if (e.boss) { ctx.shadowColor = 'rgba(255,107,107,.85)'; ctx.shadowBlur = 18; }
+        ctx.fillStyle = e.boss ? '#ff6b6b' : '#c9ff7a';
+        ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, 6.283); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = e.boss ? '#ffb703' : '#0b1222';
+        ctx.beginPath(); ctx.moveTo(-e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(-e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(-e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0b1222'; ctx.beginPath(); ctx.arc(-4, -1, 1.8, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(4, -1, 1.8, 0, 6.283); ctx.fill();
+      }
+      const w = e.boss ? 40 : 28;
+      const barY = e.y - (e.boss ? 44 : 30);
+      ctx.fillStyle = 'rgba(8,14,20,.72)'; ctx.fillRect(e.x - w / 2, barY, w, 5);
+      ctx.fillStyle = e.hp / e.maxHp > 0.35 ? '#c9ff7a' : '#ff6b6b'; ctx.fillRect(e.x - w / 2, barY, w * Math.max(0, e.hp / e.maxHp), 5);
+      ctx.restore();
+    }
+
+    // projectiles
+    for (const p of projectiles) {
+      const spr = IMG[p.splash ? 'proj-orb' : 'proj-arrow'];
+      ctx.save();
+      if (imgReady(spr)) {
+        const size = p.splash ? 34 : 38;
+        if (p.splash) {
+          ctx.drawImage(spr, p.x - size / 2, p.y - size / 2 - 2, size, size);
+        } else {
+          const ang = Math.atan2((p.lastY || p.y) - p.y, (p.lastX || p.x) - p.x);
+          ctx.translate(p.x, p.y - 2); ctx.rotate(ang);
+          ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+          ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+        }
+      } else {
+        ctx.shadowColor = p.color; ctx.shadowBlur = 10; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y - 2, p.splash ? 5 : 3.3, 0, 6.283); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // effects
+    for (const fx of effects) {
+      const a = Math.max(0, fx.life / fx.max);
+      if (fx.ring) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = fx.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx.x, fx.y, 14 + (1 - a) * 16, 0, 6.283); ctx.stroke(); ctx.restore(); }
+      else { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = fx.color; ctx.font = '800 13px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.fillText(fx.text, fx.x, fx.y - (1 - a) * 20); ctx.restore(); }
+    }
+
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.3)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    nowSec = now / 1000;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (gameState === 'playing') update(dt, nowSec);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (gameState !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * (W / rect.width);
+    const y = (ev.clientY - rect.top) * (H / rect.height);
+    const slot = SLOTS.find(s => Math.hypot(s.x - x, (s.y - 4) - y) <= 32);
+    if (slot) {
+      const existing = defenders.find(d => d.slot === slot);
+      if (existing) { selectedDefender = existing; selectedType = null; setHint(`${existing.base.name} level ${existing.level} on lane ${slot.lane + 1}.`); }
+      else if (selectedType) buildDefender(slot);
+      else setHint('Pick a defender from the bar, then click a slot.');
+      updateHud(); return;
+    }
+    const hit = defenders.find(d => Math.hypot(d.x - x, (d.y - 4) - y) <= 28);
+    if (hit) { selectedDefender = hit; selectedType = null; setHint(`${hit.base.name} level ${hit.level} on lane ${hit.lane + 1}.`); }
+    else selectedDefender = null;
+    updateHud();
+  });
+
+  towerButtons.forEach(btn => btn.addEventListener('click', () => {
+    if (gameState !== 'playing') return;
+    selectedType = btn.dataset.type; selectedDefender = null;
+    setHint(`${TYPES[selectedType].name} selected ($${TYPES[selectedType].cost}). Click a lane slot to place.`);
+    updateHud();
+  }));
+  upgradeBtn.addEventListener('click', upgradeSelected);
+  startWaveBtn.addEventListener('click', startWave);
+  startBtn.addEventListener('click', start);
+
+  reset();
+  gameState = 'ready';
+  overlay.classList.remove('hidden');
+  updateHud();
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

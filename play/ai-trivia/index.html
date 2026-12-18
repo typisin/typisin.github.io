@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<link rel="stylesheet" href="/play/_shared/ai-games.css" />
+<title>AI Trivia</title>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/ai-trivia/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <header class="topbar">
+    <div class="stats">
+      <span class="pill">Score <b id="score" class="lime">0</b></span>
+      <span class="pill">Best <b id="best">0</b></span>
+    </div>
+    <span class="pill" id="progress">1 / 10</span>
+  </header>
+
+  <div class="stage">
+    <div class="card">
+      <div class="card-head">
+        <p class="eyebrow" style="margin:0">AI Trivia</p>
+        <span class="counter" id="counter">Question 1 of 10</span>
+      </div>
+      <h2 id="question" style="font-size:clamp(20px,2.8vw,27px);margin-bottom:6px"></h2>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" hidden>
+        <strong id="feedbackTitle"></strong>
+        <p id="feedbackText"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
+      </div>
+      <p class="note">A general-audience quiz. Each answer includes a short explanation.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ai-panel">
+    <div class="ai-icon"><img src="/images/ai/ai-trivia.webp" alt="" width="80" height="80" /></div>
+  <p class="eyebrow">Tappzo AI Lab · Original mini game</p>
+  <h1 id="overlayTitle">AI Trivia</h1>
+  <p id="overlayText">Ten quick questions about artificial intelligence — how models work, what common terms mean and how to use AI tools thoughtfully. Pick an answer and learn as you go.</p>
+  <div class="score-line" id="scoreLine"></div>
+  <button class="btn" id="startBtn" type="button">Start quiz</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const QUESTIONS = [
+    { q: 'What does “LLM” stand for in AI?', options: ['Large Language Model', 'Long Learning Machine', 'Linear Logic Module', 'Local Language Memory'], correct: 0, explain: 'LLM stands for Large Language Model — a model trained on large amounts of text to predict and generate language.' },
+    { q: 'What is a “prompt”?', options: ['The instruction or input you give an AI tool', 'The final answer the model produces', 'A type of computer chip', 'A security password for an AI account'], correct: 0, explain: 'A prompt is the instruction, question or context you provide. The output is the model\'s response.' },
+    { q: 'What does “hallucination” mean in AI?', options: ['A confident but inaccurate output', 'A slow internet connection', 'A model that only speaks one language', 'A type of image filter'], correct: 0, explain: 'An AI hallucination is a fluent, confident statement that is wrong or made up. It is one reason to verify important answers.' },
+    { q: 'Which is a common way to train a large language model?', options: ['Predicting the next token in large amounts of text', 'Manually writing every possible answer', 'Recording a single conversation', 'Encrypting a database of facts'], correct: 0, explain: 'Language models learn statistical patterns by predicting the next token across large text datasets.' },
+    { q: 'What is “training data”?', options: ['The examples and text a model learns from', 'The final answer shown to a user', 'A list of password rules', 'The screen where you type a prompt'], correct: 0, explain: 'Training data is the collection of examples used to teach a model. Its quality and coverage affect what the model can do.' },
+    { q: 'In a language model, what is a “token”?', options: ['A small chunk of text, roughly a word or part of a word', 'A physical key on a keyboard', 'A type of computer monitor', 'A user account'], correct: 0, explain: 'Models process text in tokens. A token can be a whole word, part of a word, or punctuation.' },
+    { q: 'Why can AI models sound confident while being wrong?', options: ['They generate likely-sounding text rather than verifying facts by default', 'They intentionally hide the truth', 'They only answer questions they know', 'They are programmed to never admit mistakes'], correct: 0, explain: 'A model is optimised for plausible output. Confidence in tone is not the same as certainty or factual accuracy.' },
+    { q: 'What is a “chatbot”?', options: ['A program that holds a conversation with a user', 'A game controller', 'A type of search engine', 'A robot that only works offline'], correct: 0, explain: 'A chatbot is a conversational interface. It may be powered by a language model or simpler rule-based systems.' },
+    { q: 'Which task is a good fit for an AI assistant?', options: ['Drafting a first version of an email', 'Guaranteeing a medical diagnosis', 'Replacing all human judgment', 'Knowing secret information it was never given'], correct: 0, explain: 'AI is useful for drafting and brainstorming. High-stakes decisions still need human judgement and reliable sources.' },
+    { q: 'What should you do before trusting an AI answer on an important topic?', options: ['Check it against reliable sources', 'Ask it again and assume the second answer is right', 'Share it immediately', 'Change the subject'], correct: 0, explain: 'Verify important claims with reliable, independent sources. A fluent answer is not evidence by itself.' }
+  ];
+
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const feedbackEl = document.getElementById('feedback');
+  const feedbackTitle = document.getElementById('feedbackTitle');
+  const feedbackText = document.getElementById('feedbackText');
+  const nextBtn = document.getElementById('nextBtn');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const scoreLine = document.getElementById('scoreLine');
+  const startBtn = document.getElementById('startBtn');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const progressEl = document.getElementById('progress');
+  const counterEl = document.getElementById('counter');
+  const KEY = 'bgh-ai-trivia-best';
+
+  let index = 0, score = 0, best = 0, answered = false, state = 'ready';
+  try { best = Number(localStorage.getItem(KEY) || 0) || 0; } catch {}
+  bestEl.textContent = String(best);
+
+  function updateHud() {
+    scoreEl.textContent = String(score); bestEl.textContent = String(best);
+    progressEl.textContent = `${Math.min(index + 1, QUESTIONS.length)} / ${QUESTIONS.length}`;
+    counterEl.textContent = `Question ${Math.min(index + 1, QUESTIONS.length)} of ${QUESTIONS.length}`;
+  }
+  function render() {
+    const item = QUESTIONS[index];
+    answered = false;
+    questionEl.textContent = item.q;
+    feedbackEl.hidden = true;
+    nextBtn.hidden = true;
+    optionsEl.innerHTML = '';
+    item.options.forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'option'; btn.dataset.index = String(i);
+      btn.innerHTML = `<span class="key">${i + 1}</span><span class="label"></span>`;
+      btn.querySelector('.label').textContent = text;
+      btn.addEventListener('click', () => answer(i));
+      optionsEl.appendChild(btn);
+    });
+    updateHud();
+  }
+  function start() {
+    index = 0; score = 0; answered = false; state = 'playing';
+    overlay.classList.add('hidden'); startBtn.blur(); render();
+  }
+  function answer(choice) {
+    if (state !== 'playing' || answered) return;
+    answered = true;
+    const item = QUESTIONS[index];
+    const correct = choice === item.correct;
+    if (correct) score++;
+    if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch {} }
+    [...optionsEl.querySelectorAll('.option')].forEach((btn, i) => {
+      if (i === item.correct) btn.classList.add('correct');
+      if (i === choice && !correct) btn.classList.add('wrong');
+      if (i === choice) btn.classList.add('chosen');
+      btn.disabled = true;
+    });
+    feedbackEl.hidden = false;
+    feedbackEl.className = `feedback ${correct ? 'good' : 'bad'}`;
+    feedbackTitle.textContent = correct ? 'Correct!' : 'Not quite.';
+    feedbackText.textContent = item.explain;
+    nextBtn.hidden = false;
+    nextBtn.textContent = index === QUESTIONS.length - 1 ? 'See results' : 'Next question';
+    updateHud();
+  }
+  function next() {
+    if (state !== 'playing' || !answered) return;
+    index++;
+    if (index >= QUESTIONS.length) { finish(); return; }
+    render();
+  }
+  function finish() {
+    state = 'results';
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = 'Quiz complete';
+    overlayText.textContent = score >= 8 ? 'Strong result. You know your way around the basics of AI.' : score >= 5 ? 'A solid start — the explanations are a quick way to fill the gaps.' : 'AI moves fast. Try another round; the explanations are the useful part.';
+    scoreLine.innerHTML = `<span class="pill">Score <b>${score} / ${QUESTIONS.length}</b></span><span class="pill">Best <b>${best}</b></span>`;
+    startBtn.textContent = 'Play again';
+  }
+
+  nextBtn.addEventListener('click', next);
+  startBtn.addEventListener('click', start);
+  document.addEventListener('keydown', (e) => {
+    if (state === 'ready' || state === 'results') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } return; }
+    if (state !== 'playing') return;
+    if (!answered) {
+      const n = Number(e.key);
+      if (n >= 1 && n <= 4) { e.preventDefault(); answer(n - 1); }
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+  });
+
+  window.__aiGame = { slug: 'ai-trivia', getState: () => ({ state, index: index + 1, score, best, answered }) };
+})();
+</script>
+</body>
+</html>

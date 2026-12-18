@@ -1,0 +1,28 @@
+# Tappzo
+
+> A free browser games hub with classic card and board games, original platformer and tower defense games, puzzle games and original AI mini games. No download and no sign-up.
+
+## Main pages
+- [Home](https://tappzo.com/): browser games hub
+- [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games
+- [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, blackjack, checkers, connect four, reversi
+- [Platformer Games](https://tappzo.com/categories/platformer/): vertical platformer and sky jump
+- [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
+- [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle
+- [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
+- [Blog](https://tappzo.com/blog/): guides and lists
+- [About](https://tappzo.com/about/): how the hub works and open-source attribution
+- [Privacy Policy](https://tappzo.com/privacy-policy/)
+- [Terms of Use](https://tappzo.com/terms/)
+- [Contact](https://tappzo.com/contact/)
+
+## AI mini games
+- [AI or Human](https://tappzo.com/games/ai-or-human/)
+- [Prompt Guess](https://tappzo.com/games/prompt-guess/)
+- [AI Trivia](https://tappzo.com/games/ai-trivia/)
+- [AI Word](https://tappzo.com/games/ai-word/)
+
+## Notes
+- The 12 card, puzzle and two-player games are MIT-licensed Mini Games, self-hosted with attribution.
+- The 8 platformer, tower defense and AI games are original implementations built for this site.
+- Game pages are playable in the browser; the play files under /play/ are noindexed.

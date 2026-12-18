@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<link rel="stylesheet" href="/play/_shared/ai-games.css" />
+<title>AI Word</title>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/ai-word/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <header class="topbar">
+    <div class="stats">
+      <span class="pill">Score <b id="score" class="lime">0</b></span>
+      <span class="pill">Best <b id="best">0</b></span>
+    </div>
+    <span class="pill" id="progress">1 / 10</span>
+  </header>
+
+  <div class="stage">
+    <div class="card">
+      <div class="card-head">
+        <p class="eyebrow" style="margin:0">Fill the blank</p>
+        <span class="counter" id="counter">Clue 1 of 10</span>
+      </div>
+      <h2 id="question" style="font-size:clamp(20px,2.8vw,27px);margin-bottom:6px"></h2>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" hidden>
+        <strong id="feedbackTitle"></strong>
+        <p id="feedbackText"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="nextBtn" type="button" hidden>Next clue</button>
+      </div>
+      <p class="note">A short vocabulary game about AI. Wrong answers are flashcards too.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ai-panel">
+    <div class="ai-icon"><img src="/images/ai/ai-word.webp" alt="" width="80" height="80" /></div>
+  <p class="eyebrow">Tappzo AI Lab · Original mini game</p>
+  <h1 id="overlayTitle">AI Word</h1>
+  <p id="overlayText">Fill in the missing word in each sentence. Ten short clues cover the vocabulary behind modern AI — prompts, models, tokens, training and more.</p>
+  <div class="score-line" id="scoreLine"></div>
+  <button class="btn" id="startBtn" type="button">Start word game</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CLUES = [
+    { q: 'A ___ is the instruction or question you give an AI tool.', options: ['prompt', 'cookie', 'router'], correct: 0, explain: 'A prompt is the input you give a model. Clear prompts usually produce more useful answers.' },
+    { q: 'An AI ___ is a system trained to recognise patterns or generate content.', options: ['model', 'modem', 'mural'], correct: 0, explain: 'A model is the trained system. A modem connects to a network; a mural is a painting.' },
+    { q: 'The examples and text a model learns from are called its ___ data.', options: ['training', 'weather', 'ticket'], correct: 0, explain: 'Training data is the material used to teach the model. Its contents and quality shape what the model can do.' },
+    { q: 'A ___ is a small chunk of text that a language model processes at once.', options: ['token', 'tablet', 'tunnel'], correct: 0, explain: 'Models break text into tokens — words, parts of words or punctuation — before processing it.' },
+    { q: 'When an AI confidently states something false, it is called a ___.', options: ['hallucination', 'hibernation', 'notification'], correct: 0, explain: 'A hallucination is a fluent but inaccurate output. It is one reason to check important claims.' },
+    { q: 'An AI ___ is a program that holds a conversation with a user.', options: ['chatbot', 'chipset', 'checkpoint'], correct: 0, explain: 'A chatbot is a conversational interface. It may use a language model or simpler rules.' },
+    { q: 'A ___ is a standard test used to compare AI models.', options: ['benchmark', 'bookmark', 'backspace'], correct: 0, explain: 'A benchmark is a shared task or set of tests used to measure and compare performance.' },
+    { q: '___ is the process of further training a model for a specific task.', options: ['Fine-tuning', 'Formatting', 'Forecasting'], correct: 0, explain: 'Fine-tuning takes a general model and trains it further on examples for a narrower task.' },
+    { q: 'A ___ is a collection of examples used to train or test a model.', options: ['dataset', 'drumbeat', 'doorway'], correct: 0, explain: 'A dataset is a structured collection of examples. Models need data to learn and evaluate.' },
+    { q: 'A ___ is a tendency to treat some groups differently from others.', options: ['bias', 'bracket', 'bonus'], correct: 0, explain: 'Bias can appear in training data or design and lead to unfair or skewed outputs.' }
+  ];
+
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const feedbackEl = document.getElementById('feedback');
+  const feedbackTitle = document.getElementById('feedbackTitle');
+  const feedbackText = document.getElementById('feedbackText');
+  const nextBtn = document.getElementById('nextBtn');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const scoreLine = document.getElementById('scoreLine');
+  const startBtn = document.getElementById('startBtn');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const progressEl = document.getElementById('progress');
+  const counterEl = document.getElementById('counter');
+  const KEY = 'bgh-ai-word-best';
+
+  let index = 0, score = 0, best = 0, answered = false, state = 'ready';
+  try { best = Number(localStorage.getItem(KEY) || 0) || 0; } catch {}
+  bestEl.textContent = String(best);
+
+  function updateHud() {
+    scoreEl.textContent = String(score); bestEl.textContent = String(best);
+    progressEl.textContent = `${Math.min(index + 1, CLUES.length)} / ${CLUES.length}`;
+    counterEl.textContent = `Clue ${Math.min(index + 1, CLUES.length)} of ${CLUES.length}`;
+  }
+  function render() {
+    const item = CLUES[index];
+    answered = false;
+    questionEl.textContent = item.q;
+    feedbackEl.hidden = true;
+    nextBtn.hidden = true;
+    optionsEl.innerHTML = '';
+    item.options.forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'option'; btn.dataset.index = String(i);
+      btn.innerHTML = `<span class="key">${i + 1}</span><span class="label"></span>`;
+      btn.querySelector('.label').textContent = text;
+      btn.addEventListener('click', () => answer(i));
+      optionsEl.appendChild(btn);
+    });
+    updateHud();
+  }
+  function start() {
+    index = 0; score = 0; answered = false; state = 'playing';
+    overlay.classList.add('hidden'); startBtn.blur(); render();
+  }
+  function answer(choice) {
+    if (state !== 'playing' || answered) return;
+    answered = true;
+    const item = CLUES[index];
+    const correct = choice === item.correct;
+    if (correct) score++;
+    if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch {} }
+    [...optionsEl.querySelectorAll('.option')].forEach((btn, i) => {
+      if (i === item.correct) btn.classList.add('correct');
+      if (i === choice && !correct) btn.classList.add('wrong');
+      if (i === choice) btn.classList.add('chosen');
+      btn.disabled = true;
+    });
+    feedbackEl.hidden = false;
+    feedbackEl.className = `feedback ${correct ? 'good' : 'bad'}`;
+    feedbackTitle.textContent = correct ? 'Correct!' : 'Not quite.';
+    feedbackText.textContent = item.explain;
+    nextBtn.hidden = false;
+    nextBtn.textContent = index === CLUES.length - 1 ? 'See results' : 'Next clue';
+    updateHud();
+  }
+  function next() {
+    if (state !== 'playing' || !answered) return;
+    index++;
+    if (index >= CLUES.length) { finish(); return; }
+    render();
+  }
+  function finish() {
+    state = 'results';
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = 'Word round complete';
+    overlayText.textContent = score >= 8 ? 'Excellent. The vocabulary is clicking into place.' : score >= 5 ? 'Good going. A second round will help the terms stick.' : 'Every wrong answer explained a term — try again and watch the score climb.';
+    scoreLine.innerHTML = `<span class="pill">Score <b>${score} / ${CLUES.length}</b></span><span class="pill">Best <b>${best}</b></span>`;
+    startBtn.textContent = 'Play again';
+  }
+
+  nextBtn.addEventListener('click', next);
+  startBtn.addEventListener('click', start);
+  document.addEventListener('keydown', (e) => {
+    if (state === 'ready' || state === 'results') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } return; }
+    if (state !== 'playing') return;
+    if (!answered) {
+      const n = Number(e.key);
+      if (n >= 1 && n <= 3) { e.preventDefault(); answer(n - 1); }
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+  });
+
+  window.__aiGame = { slug: 'ai-word', getState: () => ({ state, index: index + 1, score, best, answered }) };
+})();
+</script>
+</body>
+</html>
