@@ -5,530 +5,116 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <link rel="icon" href="/favicon.png" type="image/svg+xml" />
 <title>Tower Defense</title>
-<style>
-  :root { --navy:#0a1220; --ink:#f4f7ff; --muted:#9fb0cf; --lime:#c9ff7a; --violet:#7c6cff; --teal:#17c7b6; --amber:#ffb703; --coral:#ff6b6b; --frost:#7cc7ff; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  .game-shell { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; background: radial-gradient(800px 400px at 85% 0%, #1c2a4a, transparent 65%), #0a1220; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(8,14,28,.72); z-index: 3; }
-  .stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; background: rgba(255,255,255,.05); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
-  .pill b { color: #fff; font-size: 13px; }
-  .pill .lime { color: var(--lime); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--lime); color: #10170a; font-size: 13px; font-weight: 800; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
-  .btn:hover { filter: brightness(1.06); }
-  .btn:disabled { opacity: .45; cursor: default; filter: none; }
-  .btn:focus-visible, .tower-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .btn-ghost { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.16); }
-  .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  canvas:focus { outline: none; }
-  canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 12px; touch-action: none; background: #0c1a22; }
-  .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center; padding: 8px 12px 10px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(8,14,28,.72); z-index: 3; }
-  .tower-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(255,255,255,.05); color: #dfe7f8; font-size: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
-  .tower-btn small { font-size: 10px; font-weight: 700; color: var(--amber); }
-  .tower-btn.selected { border-color: var(--lime); background: rgba(201,255,122,.12); color: #fff; box-shadow: 0 0 0 1px rgba(201,255,122,.32) inset; }
-  .tower-btn:disabled { opacity: .45; cursor: default; }
-  .hint { flex: 1 1 100%; text-align: center; color: #8fa0be; font-size: 11px; padding-top: 2px; }
-  .overlay { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(6,11,24,.78); backdrop-filter: blur(5px); }
-  .overlay.hidden { display: none; }
-  .overlay .eyebrow { margin: 0; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
-  .overlay h1 { margin: 0; font-size: clamp(28px, 4.8vw, 52px); line-height: 1.02; letter-spacing: -.04em; }
-  .overlay p { margin: 0; max-width: 46ch; color: #c4cde2; font-size: clamp(13px, 1.7vw, 16px); line-height: 1.5; }
-  @media (max-width: 560px) { .topbar { padding: 8px 10px; } .pill { padding: 5px 8px; font-size: 11px; } .toolbar { padding: 6px 8px 8px; gap: 5px; } .tower-btn { min-height: 40px; padding: 5px 8px; font-size: 11px; } .btn { min-height: 38px; padding: 8px 12px; font-size: 12px; } }
-</style>
+<link rel="stylesheet" href="assets/game.css" />
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/tower-defense/" rel="canonical"/>
 </head>
 <body>
 <div class="game-shell">
   <header class="topbar">
-    <div class="stats">
-      <span class="pill">🪙 Gold <b id="gold">200</b></span>
-      <span class="pill">❤️ Lives <b id="lives">15</b></span>
-      <span class="pill">🌊 Wave <b id="wave">0/6</b></span>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M7 26V12l5-5 5 5v14M17 26V8l4-4 4 4v18" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M4 26h24M11 17h4M20 14h3M20 20h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </span>
+      <div class="brand-copy">
+        <span class="brand-kicker">Tappzo · Tower Defense</span>
+        <h1 class="brand-title">Emberwatch</h1>
+      </div>
     </div>
-    <button class="btn" id="startWave" type="button">Start wave 1</button>
+
+    <div class="stats" aria-label="Game stats">
+      <span class="pill" title="Gold"><span class="pill-icon coin" aria-hidden="true"></span><span class="pill-label">Gold</span><b id="gold">260</b></span>
+      <span class="pill" title="Lives"><span class="pill-icon heart" aria-hidden="true"></span><span class="pill-label">Lives</span><b id="lives">15</b></span>
+      <span class="pill" title="Wave"><span class="pill-icon wave" aria-hidden="true"></span><span class="pill-label">Wave</span><b id="wave">0/6</b></span>
+    </div>
+
+    <div class="top-actions">
+      <div class="event-chip" id="eventChip" hidden>
+        <span class="event-chip-icon" id="eventChipIcon" aria-hidden="true">✦</span>
+        <span class="event-chip-text" id="eventChipText">No event</span>
+      </div>
+      <button class="chip-btn" id="speedBtn" type="button" title="Toggle game speed" aria-label="Toggle game speed">1×</button>
+      <button class="chip-btn" id="soundBtn" type="button" title="Music and sound" aria-label="Toggle music and sound">♪</button>
+      <button class="btn primary" id="startWave" type="button">Start wave 1</button>
+    </div>
   </header>
 
-  <div class="stage">
-    <canvas tabindex="0" id="game" width="960" height="540" aria-label="Tower Defense: build towers beside the path and stop every wave before it reaches the gate."></canvas>
-    <div class="overlay" id="overlay">
-      <p class="eyebrow">Original mini game</p>
-      <h1 id="overlayTitle">Hold the line</h1>
-      <p id="overlayText">Build towers beside the road, upgrade them with gold from defeated enemies and stop all six waves before they reach the gate.</p>
-      <button class="btn" id="startBtn" type="button">Start building</button>
+  <main class="stage" id="stage">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas tabindex="0" id="game" width="960" height="540" aria-label="Tower Defense: build towers beside the path and stop every wave before it reaches the gate."></canvas>
+
+      <div class="event-banner" id="eventBanner" aria-live="polite">
+        <span class="banner-kicker" id="bannerKicker">Tide event</span>
+        <div class="banner-copy">
+          <strong id="bannerTitle">Supply Drop</strong>
+          <span id="bannerDesc">+70 gold. Build now.</span>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="overlay-card">
+          <img class="overlay-art" src="assets/key-art.webp" alt="" />
+          <div class="overlay-shade" aria-hidden="true"></div>
+          <div class="overlay-copy">
+            <p class="eyebrow">Original mini game</p>
+            <h1 id="overlayTitle">Hold the line</h1>
+            <p id="overlayText">Build five tower types, trigger a different tide event every wave, and survive the Blood Moon boss.</p>
+            <div class="feature-chips" aria-hidden="true">
+              <span>5 towers</span><span>6 tide events</span><span>2 active abilities</span><span>Boss wave</span>
+            </div>
+            <button class="btn primary big" id="startBtn" type="button">Start building</button>
+            <p class="overlay-tip">New waves arrive automatically. Call them early for bonus gold.</p>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
+  </main>
 
   <footer class="toolbar">
-    <button class="tower-btn selected" type="button" data-type="arrow">🏹 Arrow <small>$40</small></button>
-    <button class="tower-btn" type="button" data-type="cannon">💥 Cannon <small>$70</small></button>
-    <button class="tower-btn" type="button" data-type="frost">❄️ Frost <small>$60</small></button>
-    <button class="btn btn-ghost" id="upgradeBtn" type="button" disabled>Upgrade</button>
-    <span class="hint" id="hint">Pick a tower, then click a glowing build spot.</span>
+    <div class="toolbar-row">
+      <div class="tower-dock" role="group" aria-label="Tower types">
+        <button class="tower-btn selected" type="button" data-type="arrow" title="Arrow — cheap, fast single-target">
+          <img src="assets/towers/tower-archer-l1.png" alt="" width="36" height="36" />
+          <span class="tower-meta"><span class="tower-name">Arrow</span><span class="tower-cost">$40</span></span>
+        </button>
+        <button class="tower-btn" type="button" data-type="frost" title="Frost — slows and chills groups">
+          <img src="assets/towers/tower-frost-l1.png" alt="" width="36" height="36" />
+          <span class="tower-meta"><span class="tower-name">Frost</span><span class="tower-cost">$60</span></span>
+        </button>
+        <button class="tower-btn" type="button" data-type="cannon" title="Cannon — splash damage and stun at level 3">
+          <img src="assets/towers/tower-cannon-l1.png" alt="" width="36" height="36" />
+          <span class="tower-meta"><span class="tower-name">Cannon</span><span class="tower-cost">$70</span></span>
+        </button>
+        <button class="tower-btn" type="button" data-type="flame" title="Flame — cone of fire that burns enemies">
+          <img src="assets/towers/tower-flame-l1.png" alt="" width="36" height="36" />
+          <span class="tower-meta"><span class="tower-name">Flame</span><span class="tower-cost">$80</span></span>
+        </button>
+        <button class="tower-btn" type="button" data-type="tesla" title="Tesla — chain lightning, strong against armour">
+          <img src="assets/towers/tower-tesla-l1.png" alt="" width="36" height="36" />
+          <span class="tower-meta"><span class="tower-name">Tesla</span><span class="tower-cost">$85</span></span>
+        </button>
+      </div>
+
+      <div class="action-dock">
+        <button class="ability-btn" id="rallyBtn" type="button" title="Rally (Q): towers fire 60% faster for 6 seconds">
+          <span class="ability-icon rally" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M7 8l5-5 5 5M7 14l5-5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="ability-copy"><b>Rally</b><small id="rallyState">Q · ready</small></span>
+        </button>
+        <button class="ability-btn" id="novaBtn" type="button" title="Frost Nova (W): freeze every enemy for a moment">
+          <span class="ability-icon nova" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v20M3.4 7l17.2 10M20.6 7L3.4 17M8 4l4 3 4-3M8 20l4-3 4 3M3 12l4-2M21 12l-4-2M3 12l4 2M21 12l-4 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="ability-copy"><b>Frost Nova</b><small id="novaState">W · ready</small></span>
+        </button>
+        <button class="btn ghost" id="upgradeBtn" type="button" disabled>Upgrade</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">Pick a tower, then click a glowing build spot.</div>
   </footer>
 </div>
-<script>
-(() => {
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const W = 960, H = 540;
-  const overlay = document.getElementById('overlay');
-  const overlayTitle = document.getElementById('overlayTitle');
-  const overlayText = document.getElementById('overlayText');
-  const startBtn = document.getElementById('startBtn');
-  const startWaveBtn = document.getElementById('startWave');
-  const upgradeBtn = document.getElementById('upgradeBtn');
-  const hintEl = document.getElementById('hint');
-  const goldEl = document.getElementById('gold');
-  const livesEl = document.getElementById('lives');
-  const waveEl = document.getElementById('wave');
-  const towerButtons = [...document.querySelectorAll('.tower-btn')];
-
-  // Tappzo Storybook art pack. Every image has a procedural fallback.
-  const IMG = {};
-  function loadAsset(key, src) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = src;
-    IMG[key] = img;
-  }
-  loadAsset("map", "assets/map-meadow.webp");
-  for (const type of ["archer", "cannon", "frost"]) {
-    for (let lvl = 1; lvl <= 3; lvl++) loadAsset(`tower-${type}-l${lvl}`, `assets/towers/tower-${type}-l${lvl}.png`);
-  }
-  for (const kind of ["goblin", "wolf", "orc", "ogre"]) loadAsset(`enemy-${kind}`, `assets/enemies/enemy-${kind}.png`);
-  for (let i = 1; i <= 8; i++) loadAsset(`fx-${i}`, `assets/fx/upgrade-${String(i).padStart(2, "0")}.png`);
-
-  // Path / build pads are aligned to the layout-locked storybook map.
-  // The map was generated from the original 960x540 schematic, so gameplay
-  // coordinates remain the source of truth.
-  const PATH = [[-40, 100], [195, 100], [195, 325], [430, 325], [430, 150], [700, 150], [700, 405], [880, 405], [1010, 405]];
-  // Ten stone pads in the map, measured from the final paint: top-centre pad + nine lane-side pads.
-  const SPOTS = [
-    { x: 92, y: 233 }, { x: 266, y: 230 }, { x: 514, y: 80 }, { x: 543, y: 247 }, { x: 772, y: 257 },
-    { x: 892, y: 283 }, { x: 280, y: 432 }, { x: 377, y: 455 }, { x: 589, y: 472 }, { x: 866, y: 506 }
-  ];
-  const TYPES = {
-    arrow: { key: 'archer', name: 'Arrow', cost: 40, range: 132, damage: 9, rate: 0.42, projSpeed: 640, color: '#9dffef', icon: '➤' },
-    cannon: { key: 'cannon', name: 'Cannon', cost: 70, range: 120, damage: 26, rate: 1.0, projSpeed: 440, splash: 40, color: '#ffb703', icon: '●' },
-    frost: { key: 'frost', name: 'Frost', cost: 60, range: 116, damage: 5, rate: 0.66, projSpeed: 520, slow: 0.52, slowDur: 1.35, color: '#7cc7ff', icon: '❄' }
-  };
-  const TOTAL_WAVES = 6;
-
-  let gold = 200, lives = 15, wave = 0, waveActive = false, spawnLeft = 0, spawnTimer = 0, spawnInterval = 0.66;
-  let gameState = 'ready';
-  let selectedType = 'arrow', selectedTower = null;
-  let towers = [], enemies = [], projectiles = [], effects = [];
-  let status = '';
-
-  try { /* no persisted state in tower defense */ } catch {}
-
-  function updateHud() {
-    goldEl.textContent = String(gold);
-    livesEl.textContent = String(lives);
-    waveEl.textContent = `${wave}/${TOTAL_WAVES}`;
-    if (gameState !== 'playing') startWaveBtn.disabled = true;
-    else if (waveActive) { startWaveBtn.disabled = true; startWaveBtn.textContent = 'Wave in progress'; }
-    else if (wave >= TOTAL_WAVES) { startWaveBtn.disabled = true; startWaveBtn.textContent = 'All waves cleared'; }
-    else { startWaveBtn.disabled = false; startWaveBtn.textContent = `Start wave ${wave + 1}`; }
-    towerButtons.forEach(b => {
-      b.classList.toggle('selected', b.dataset.type === selectedType);
-      b.disabled = gameState !== 'playing' || gold < TYPES[b.dataset.type].cost;
-    });
-    if (selectedTower) {
-      const cost = upgradeCost(selectedTower);
-      upgradeBtn.disabled = selectedTower.level >= 3 || gold < cost;
-      upgradeBtn.textContent = selectedTower.level >= 3 ? 'Max level' : `Upgrade $${cost}`;
-    } else {
-      upgradeBtn.disabled = true;
-      upgradeBtn.textContent = 'Upgrade';
-    }
-  }
-
-  function setHint(text) { status = text; hintEl.textContent = text; }
-  function reset() {
-    gold = 200; lives = 15; wave = 0; waveActive = false; spawnLeft = 0; spawnTimer = 0; spawnInterval = 0.66;
-    gameState = 'playing'; selectedType = 'arrow'; selectedTower = null; towers = []; enemies = []; projectiles = []; effects = [];
-    setHint('Pick a tower, then click a glowing build spot.');
-    updateHud(); draw();
-  }
-  function start() { startBtn.blur(); reset(); overlay.classList.add('hidden'); }
-  function end(won) {
-    gameState = won ? 'won' : 'lost';
-    waveActive = false;
-    overlay.classList.remove('hidden');
-    overlayTitle.textContent = won ? 'The gate holds!' : 'The gate has fallen';
-    overlayText.textContent = won
-      ? `You survived all ${TOTAL_WAVES} waves with ${lives} lives left. Ready to try a different tower mix?`
-      : `The enemies broke through on wave ${wave}. Try placing towers earlier and upgrading your strongest one.`;
-    startBtn.textContent = 'Play again';
-    updateHud();
-  }
-
-  function upgradeCost(t) { return Math.round(t.base.cost * (t.level === 1 ? 0.8 : 1.25)); }
-  function statsFor(base, level) {
-    return {
-      range: base.range + (level - 1) * 14,
-      damage: Math.round(base.damage * [1, 1.55, 2.25][level - 1]),
-      rate: base.rate * [1, 0.9, 0.82][level - 1],
-      splash: base.splash ? base.splash + (level - 1) * 6 : 0,
-      slow: base.slow || 0,
-      slowDur: base.slowDur ? base.slowDur + (level - 1) * 0.25 : 0
-    };
-  }
-  function buildTower(spot) {
-    const base = TYPES[selectedType];
-    if (gold < base.cost) { setHint(`Not enough gold for ${base.name}.`); return; }
-    gold -= base.cost;
-    const t = { spot, x: spot.x, y: spot.y, base, level: 1, cooldown: 0, ...statsFor(base, 1) };
-    towers.push(t); selectedTower = t;
-    setHint(`${base.name} built. Click it to upgrade or pick another spot.`);
-    updateHud();
-  }
-  function upgradeSelected() {
-    if (!selectedTower) return;
-    if (selectedTower.level >= 3) return;
-    const cost = upgradeCost(selectedTower);
-    if (gold < cost) { setHint('Not enough gold for that upgrade.'); return; }
-    gold -= cost;
-    selectedTower.upgradeFrom = selectedTower.level;
-    selectedTower.level++;
-    selectedTower.upgradeStart = nowSec;
-    Object.assign(selectedTower, statsFor(selectedTower.base, selectedTower.level));
-    setHint(`${selectedTower.base.name} upgraded to level ${selectedTower.level}.`);
-    updateHud();
-  }
-  function spawnEnemy() {
-    const boss = wave === TOTAL_WAVES && spawnLeft === 1;
-    let hp = 30 + wave * 19;
-    let speed = 42 + wave * 4;
-    let reward = 6 + wave;
-    if (boss) { hp *= 3; speed *= 0.72; reward *= 5; }
-    const kind = boss ? 'ogre' : (wave >= 4 ? 'orc' : (wave >= 2 ? 'wolf' : 'goblin'));
-    enemies.push({ x: PATH[0][0], y: PATH[0][1], wp: 1, hp, maxHp: hp, speed, reward, boss, kind, radius: boss ? 17 : 11, slowUntil: 0, dead: false, reached: false });
-  }
-  function startWave() {
-    if (gameState !== 'playing' || waveActive || wave >= TOTAL_WAVES) return;
-    wave++; waveActive = true; spawnLeft = 6 + wave * 2; spawnTimer = 0; spawnInterval = Math.max(0.4, 0.72 - wave * 0.045);
-    setHint(`Wave ${wave} incoming — ${spawnLeft} enemies.`);
-    updateHud(); draw();
-  }
-  function damageEnemy(e, amount, slow, slowDur, now) {
-    if (e.dead) return;
-    e.hp -= amount;
-    if (slow) { e.slowUntil = Math.max(e.slowUntil, now + slowDur); e.slowed = true; }
-    if (e.hp <= 0) {
-      e.dead = true; gold += e.reward;
-      updateHud();
-      effects.push({ x: e.x, y: e.y - 12, text: `+${e.reward}`, life: 0.75, max: 0.75, color: '#ffd76a' });
-    }
-  }
-  function damageAt(x, y, radius, amount, slow, slowDur, now, hitSet) {
-    for (const e of enemies) {
-      if (e.dead || hitSet.has(e)) continue;
-      const dx = e.x - x, dy = e.y - y;
-      if (dx * dx + dy * dy <= radius * radius) { hitSet.add(e); damageEnemy(e, amount, slow, slowDur, now); }
-    }
-  }
-
-  function update(dt, now) {
-    if (gameState !== 'playing') return;
-
-    // spawning
-    if (waveActive && spawnLeft > 0) {
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) { spawnEnemy(); spawnLeft--; spawnTimer = spawnInterval; }
-    }
-
-    // enemies
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const slowed = e.slowUntil > now;
-      let move = e.speed * (slowed ? 0.52 : 1) * dt;
-      while (move > 0 && !e.dead) {
-        const target = PATH[e.wp];
-        if (!target) {
-          e.dead = true; e.reached = true; lives--; updateHud(); effects.push({ x: e.x, y: e.y - 12, text: '-1 life', life: 0.8, max: 0.8, color: '#ff7a7a' });
-          if (lives <= 0) { end(false); return; }
-          break;
-        }
-        const dx = target[0] - e.x, dy = target[1] - e.y;
-        const d = Math.hypot(dx, dy);
-        if (d <= move) { e.x = target[0]; e.y = target[1]; e.wp++; move -= d; }
-        else { e.x += (dx / d) * move; e.y += (dy / d) * move; move = 0; }
-      }
-    }
-
-    // towers fire
-    for (const t of towers) {
-      t.cooldown -= dt;
-      if (t.cooldown > 0) continue;
-      let target = null, bestWp = -1;
-      for (const e of enemies) {
-        if (e.dead) continue;
-        const dx = e.x - t.x, dy = e.y - t.y;
-        if (dx * dx + dy * dy <= t.range * t.range) {
-          if (e.wp > bestWp) { bestWp = e.wp; target = e; }
-        }
-      }
-      if (target) {
-        t.cooldown = t.rate;
-        projectiles.push({ x: t.x, y: t.y, target, damage: t.damage, splash: t.splash, slow: t.slow, slowDur: t.slowDur, speed: t.base.projSpeed, color: t.base.color, lastX: target.x, lastY: target.y });
-      }
-    }
-
-    // projectiles
-    for (const p of projectiles) {
-      if (!p.target || p.target.dead) { p.hit = true; continue; }
-      p.lastX = p.target.x; p.lastY = p.target.y;
-      const dx = p.lastX - p.x, dy = p.lastY - p.y;
-      const d = Math.hypot(dx, dy);
-      const move = p.speed * dt;
-      if (d <= move + 4) {
-        p.x = p.lastX; p.y = p.lastY;
-        if (p.splash) damageAt(p.x, p.y, p.splash, p.damage, p.slow, p.slowDur, now, new Set());
-        else damageEnemy(p.target, p.damage, p.slow, p.slowDur, now);
-        p.hit = true;
-        effects.push({ x: p.x, y: p.y, text: '', life: 0.22, max: 0.22, color: p.color, ring: true });
-      } else { p.x += (dx / d) * move; p.y += (dy / d) * move; }
-    }
-
-    // effects
-    for (const fx of effects) fx.life -= dt;
-    effects = effects.filter(fx => fx.life > 0);
-
-    // cleanup and wave resolution
-    enemies = enemies.filter(e => !e.dead);
-    projectiles = projectiles.filter(p => !p.hit);
-
-    if (lives <= 0 && gameState === 'playing') { end(false); return; }
-    if (waveActive && spawnLeft === 0 && enemies.length === 0) {
-      waveActive = false;
-      if (wave >= TOTAL_WAVES) { updateHud(); end(true); return; }
-      setHint(`Wave ${wave} cleared. Build or upgrade, then start wave ${wave + 1}.`);
-      updateHud();
-    }
-  }
-
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  function drawPath() {
-    ctx.save();
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 54;
-    ctx.beginPath(); ctx.moveTo(PATH[0][0], PATH[0][1]); for (let i = 1; i < PATH.length; i++) ctx.lineTo(PATH[i][0], PATH[i][1]); ctx.stroke();
-    ctx.strokeStyle = '#2e4062'; ctx.lineWidth = 46;
-    ctx.beginPath(); ctx.moveTo(PATH[0][0], PATH[0][1]); for (let i = 1; i < PATH.length; i++) ctx.lineTo(PATH[i][0], PATH[i][1]); ctx.stroke();
-    ctx.strokeStyle = 'rgba(201,255,122,.45)'; ctx.lineWidth = 2; ctx.setLineDash([10, 12]);
-    ctx.beginPath(); ctx.moveTo(PATH[0][0], PATH[0][1]); for (let i = 1; i < PATH.length; i++) ctx.lineTo(PATH[i][0], PATH[i][1]); ctx.stroke();
-    ctx.setLineDash([]);
-    // gate
-    const gx = 910, gy = 405;
-    ctx.fillStyle = '#0b1222'; roundRect(gx - 30, gy - 52, 62, 104, 12); ctx.fill();
-    ctx.fillStyle = '#c9ff7a'; ctx.fillRect(gx - 22, gy - 38, 46, 8);
-    ctx.fillStyle = '#7c6cff'; ctx.beginPath(); ctx.moveTo(gx - 16, gy + 40); ctx.lineTo(gx - 16, gy + 2); ctx.quadraticCurveTo(gx + 3, gy - 16, gx + 22, gy + 2); ctx.lineTo(gx + 22, gy + 40); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#0b1222'; roundRect(gx - 8, gy - 2, 22, 42, 10); ctx.fill();
-    ctx.fillStyle = '#ffb703'; ctx.beginPath(); ctx.arc(gx + 2, gy + 16, 2.5, 0, 6.283); ctx.fill();
-    // spawn portal
-    const sx = 4, sy = 105;
-    ctx.fillStyle = 'rgba(255,107,107,.85)'; ctx.beginPath(); ctx.ellipse(sx + 6, sy, 12, 30, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(255,183,3,.8)'; ctx.beginPath(); ctx.ellipse(sx + 6, sy, 6, 18, 0, 0, 6.283); ctx.fill();
-    ctx.restore();
-  }
-
-  function imgReady(img) {
-    return !!(img && img.complete && img.naturalWidth > 0);
-  }
-
-  function draw() {
-    const mapReady = imgReady(IMG.map);
-
-    if (mapReady) {
-      ctx.drawImage(IMG.map, 0, 0, W, H);
-    } else {
-      // Original procedural fallback if the art fails to load.
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#0d1c28'); bg.addColorStop(0.55, '#102a2c'); bg.addColorStop(1, '#0a1420');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(23,199,182,.06)';
-      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(80 + i * 110, 60 + (i % 3) * 150, 80, 38, 0.3, 0, 6.283); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
-      for (let x = 40; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 40; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      drawPath();
-    }
-
-    // Build spots: on the painted map these sit on the stone pads.
-    for (const s of SPOTS) {
-      const occupied = towers.some(t => t.spot === s);
-      if (occupied) continue;
-      ctx.save();
-      ctx.strokeStyle = selectedType ? 'rgba(255,236,150,.95)' : 'rgba(255,245,215,.55)';
-      ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
-      ctx.beginPath(); ctx.arc(s.x, s.y, 27, 0, 6.283); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(13,24,20,.18)'; ctx.beginPath(); ctx.arc(s.x, s.y, 25, 0, 6.283); ctx.fill();
-      ctx.fillStyle = selectedType ? 'rgba(255,246,200,.98)' : 'rgba(255,245,215,.72)';
-      ctx.font = '800 24px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', s.x, s.y + 1);
-      ctx.restore();
-    }
-
-    // Range preview for the selected tower.
-    if (selectedTower) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,236,150,.85)'; ctx.fillStyle = 'rgba(255,236,150,.08)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
-      ctx.beginPath(); ctx.arc(selectedTower.x, selectedTower.y, selectedTower.range, 0, 6.283); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    // Towers + upgrade animation.
-    for (const t of towers) {
-      const upAge = t.upgradeStart != null ? nowSec - t.upgradeStart : 999;
-      const showLevel = upAge >= 0 && upAge < 0.32 && t.upgradeFrom ? t.upgradeFrom : t.level;
-      const spr = IMG[`tower-${t.base.key}-l${showLevel}`];
-      ctx.save();
-      if (selectedTower === t) {
-        ctx.strokeStyle = 'rgba(255,248,210,.95)'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(t.x, t.y + 4, 31, 0, 6.283); ctx.stroke();
-      }
-      if (imgReady(spr)) {
-        const size = 112;
-        ctx.drawImage(spr, t.x - size / 2, t.y + 30 - size, size, size);
-      } else {
-        ctx.translate(t.x, t.y);
-        ctx.shadowColor = t.base.color; ctx.shadowBlur = 16;
-        ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 6.283); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = t.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 6.283); ctx.stroke();
-        ctx.fillStyle = t.base.color; ctx.font = '800 20px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.base.icon, 0, 1);
-      }
-      // Level pips under the tower.
-      for (let i = 0; i < t.level; i++) {
-        ctx.fillStyle = '#ffe9a3'; ctx.beginPath(); ctx.arc(t.x - 8 + i * 8, t.y + 38, 2.6, 0, 6.283); ctx.fill();
-      }
-      // 8-frame upgrade burst; switches from old level to new at 0.32s.
-      if (upAge >= 0 && upAge < 1.0) {
-        const idx = Math.min(7, Math.floor(upAge / 0.08));
-        const fx = IMG[`fx-${idx + 1}`];
-        if (imgReady(fx)) {
-          ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, upAge - 0.72) / 0.28);
-          ctx.drawImage(fx, t.x - 98, t.y - 68, 196, 196); ctx.restore();
-        }
-        if (upAge > 0.92) t.upgradeStart = null;
-      }
-      ctx.restore();
-    }
-
-    // Enemies.
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const slowed = e.slowUntil > nowSec;
-      const spr = IMG[`enemy-${e.kind || 'goblin'}`];
-      const size = e.boss ? 68 : 42;
-      ctx.save();
-      if (imgReady(spr)) {
-        ctx.drawImage(spr, e.x - size / 2, e.y - size / 2 - (e.boss ? 4 : 2), size, size);
-        if (slowed) {
-          ctx.strokeStyle = 'rgba(124,199,255,.95)'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.ellipse(e.x, e.y + size * 0.32, size * 0.42, size * 0.18, 0, 0, 6.283); ctx.stroke();
-        }
-      } else {
-        ctx.translate(e.x, e.y);
-        if (e.boss) { ctx.shadowColor = 'rgba(255,107,107,.85)'; ctx.shadowBlur = 18; }
-        ctx.fillStyle = e.boss ? '#ff6b6b' : (slowed ? '#7cc7ff' : '#c9ff7a');
-        ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, 6.283); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#0b1222';
-        ctx.beginPath(); ctx.arc(-4, -2, 1.8, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(4, -2, 1.8, 0, 6.283); ctx.fill();
-      }
-      // HP bar.
-      const w = e.boss ? 40 : 28;
-      const barY = e.y - (e.boss ? 43 : 28);
-      ctx.fillStyle = 'rgba(8,14,20,.72)'; ctx.fillRect(e.x - w / 2, barY, w, 5);
-      ctx.fillStyle = e.hp / e.maxHp > 0.35 ? '#c9ff7a' : '#ff6b6b'; ctx.fillRect(e.x - w / 2, barY, w * Math.max(0, e.hp / e.maxHp), 5);
-      ctx.restore();
-    }
-
-    // Projectiles (small glowing shots read well on both map and fallback).
-    for (const p of projectiles) {
-      ctx.save();
-      ctx.shadowColor = p.color; ctx.shadowBlur = 10; ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.splash ? 5 : 3.4, 0, 6.283); ctx.fill();
-      ctx.restore();
-    }
-
-    // Floating effects / rings.
-    for (const fx of effects) {
-      const a = Math.max(0, fx.life / fx.max);
-      if (fx.ring) {
-        ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = fx.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx.x, fx.y, 14 + (1 - a) * 18, 0, 6.283); ctx.stroke(); ctx.restore();
-      } else {
-        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = fx.color; ctx.font = '800 13px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.fillText(fx.text, fx.x, fx.y - (1 - a) * 20); ctx.restore();
-      }
-    }
-
-    // Light vignette on the painted map; original vignette in fallback.
-    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.98);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, mapReady ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.28)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  }
-
-  let nowSec = 0;
-  let last = performance.now();
-  function loop(now) {
-    nowSec = now / 1000;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (gameState === 'playing') update(dt, nowSec);
-    draw();
-    requestAnimationFrame(loop);
-  }
-
-  canvas.addEventListener('pointerdown', (ev) => {
-    if (gameState !== 'playing') return;
-    const rect = canvas.getBoundingClientRect();
-    const x = (ev.clientX - rect.left) * (W / rect.width);
-    const y = (ev.clientY - rect.top) * (H / rect.height);
-    const spot = SPOTS.find(s => Math.hypot(s.x - x, s.y - y) <= 32);
-    if (spot) {
-      const existing = towers.find(t => t.spot === spot);
-      if (existing) { selectedTower = existing; selectedType = null; setHint(`${existing.base.name} level ${existing.level}. Upgrade it or pick another spot.`); }
-      else if (selectedType) { buildTower(spot); }
-      else { setHint('Pick a tower from the bar, then click a spot.'); }
-      updateHud();
-      return;
-    }
-    const hitTower = towers.find(t => Math.hypot(t.x - x, t.y - y) <= 28);
-    if (hitTower) { selectedTower = hitTower; selectedType = null; setHint(`${hitTower.base.name} level ${hitTower.level}.`); }
-    else { selectedTower = null; }
-    updateHud();
-  });
-
-  towerButtons.forEach(btn => btn.addEventListener('click', () => {
-    if (gameState !== 'playing') return;
-    selectedType = btn.dataset.type; selectedTower = null;
-    setHint(`${TYPES[selectedType].name} selected ($${TYPES[selectedType].cost}). Click a glowing spot to build.`);
-    updateHud();
-  }));
-  upgradeBtn.addEventListener('click', upgradeSelected);
-  startWaveBtn.addEventListener('click', startWave);
-  startBtn.addEventListener('click', start);
-
-  reset();
-  gameState = 'ready';
-  overlay.classList.remove('hidden');
-  updateHud();
-  draw();
-  requestAnimationFrame(loop);
-})();
-</script>
+<audio id="bgm" src="assets/audio/td-battle-loop.mp3" loop preload="auto"></audio>
+<script src="assets/game.js"></script>
 </body>
 </html>
