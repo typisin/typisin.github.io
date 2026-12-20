@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="Fill the 9×9 grid so every row, column, and 3×3 box contains digits 1–9." name="description"/>
+<meta content="mazipan" name="author"/>
+<meta content="dX5C5vUSIubW3_nbheDlOWWIN8ECF-FrCsrsZdIf7pQ" name="google-site-verification"/>
+<title>Sudoku</title>
+<!-- Open Graph -->
+<meta content="website" property="og:type"/>
+<meta content="Tappzo" property="og:site_name"/>
+<meta content="Sudoku — Tappzo" property="og:title"/>
+<meta content="Fill the 9×9 grid so every row, column, and 3×3 box contains digits 1–9." property="og:description"/>
+<meta content="https://tappzo.com/play/sudoku/" property="og:url"/>
+<meta content="https://tappzo.com/og-default.jpg" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="Sudoku — Tappzo" property="og:image:alt"/>
+<!-- Twitter Card -->
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Sudoku — Tappzo" name="twitter:title"/>
+<meta content="Fill the 9×9 grid so every row, column, and 3×3 box contains digits 1–9." name="twitter:description"/>
+<meta content="https://tappzo.com/og-default.jpg" name="twitter:image"/>
+<link href="/play/_shared/main.css" rel="stylesheet"/>
+<link href="/favicon.png" rel="icon" sizes="32x32" type="image/png"/>
+<!--
+  Game code and page markup: Mini Games by Irfan Maulana (https://github.com/mazipan/mini-games)
+  Licensed under the MIT License. A copy of the license is at ./LICENSE.txt and ../_shared/LICENSE-MiniGames.txt.
+  Local copy imported for self-hosting; navigation/footer and links back to the original site were removed.
+-->
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/sudoku/" rel="canonical"/>
+</head>
+<body class="min-h-screen bg-slate-900 flex flex-col">
+<!-- Game Nav -->
+
+<!-- Game Content -->
+<div class="flex-1 flex flex-col">
+<style>
+  #game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: calc(100vh - 60px);
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .score-row {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stat {
+    text-align: center;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    min-width: 72px;
+  }
+  .stat-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #94a3b8;
+  }
+  .stat-value {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #e2e8f0;
+    font-family: monospace;
+  }
+  .difficulty-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .diff-btn {
+    padding: 0.3rem 0.8rem;
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .diff-btn.active,
+  .diff-btn:hover {
+    background: #334155;
+    color: white;
+    border-color: #7c3aed;
+  }
+
+  /* Grid */
+  #grid-wrap {
+    position: relative;
+  }
+  #sudoku-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    border: 2px solid #94a3b8;
+    width: min(414px, calc(100vw - 2rem));
+    height: min(414px, calc(100vw - 2rem));
+    background: #0f172a;
+  }
+  .s-cell {
+    border-right: 1px solid #334155;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.85rem, 4vw, 1.25rem);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s;
+    color: #e2e8f0;
+    position: relative;
+  }
+  /* Thick box borders */
+  .s-cell[data-col="0"] {
+    border-left: none;
+  }
+  .s-cell[data-col="3"],
+  .s-cell[data-col="6"] {
+    border-left: 2px solid #64748b;
+  }
+  .s-cell[data-row="0"] {
+    border-top: none;
+  }
+  .s-cell[data-row="3"],
+  .s-cell[data-row="6"] {
+    border-top: 2px solid #64748b;
+  }
+
+  .s-cell.given {
+    color: #94a3b8;
+    cursor: default;
+    font-weight: 700;
+  }
+  .s-cell.selected {
+    background: #312e81 !important;
+  }
+  .s-cell.highlight {
+    background: #1e1b4b;
+  }
+  .s-cell.conflict {
+    background: #450a0a !important;
+    color: #fca5a5 !important;
+  }
+  .s-cell.same-num {
+    background: #1a1065;
+  }
+  .s-cell:not(.given):not(.selected):hover {
+    background: #1e293b;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    z-index: 10;
+    border-radius: 2px;
+  }
+  .overlay h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin: 0;
+  }
+  .overlay p {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    margin: 0;
+    text-align: center;
+    padding: 0 1rem;
+  }
+  .play-btn {
+    padding: 0.5rem 1.5rem;
+    background: #7c3aed;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play-btn:hover {
+    background: #6d28d9;
+  }
+  .summary-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .summary-stat {
+    text-align: center;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 0.4rem 0.75rem;
+    min-width: 60px;
+  }
+  .summary-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+  }
+  .summary-value {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #e2e8f0;
+    font-family: monospace;
+  }
+
+  /* Number pad */
+  #numpad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.4rem;
+    width: min(280px, calc(100vw - 2rem));
+  }
+  .num-btn {
+    padding: 0.5rem 0;
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s;
+  }
+  .num-btn:hover,
+  .num-btn:active {
+    background: #334155;
+    border-color: #7c3aed;
+  }
+  .num-btn.clear-btn {
+    color: #f87171;
+    border-color: #450a0a;
+  }
+
+  /* Action row */
+  .action-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .action-btn {
+    padding: 0.45rem 1rem;
+    background: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .action-btn:hover {
+    background: #334155;
+    color: #e2e8f0;
+    border-color: #7c3aed;
+  }
+  #status-msg {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    min-height: 1.2rem;
+    text-align: center;
+  }
+
+  /* Info section */
+  .info-section {
+    width: 100%;
+    max-width: 480px;
+    padding: 0 1rem 2rem;
+    margin: 0 auto;
+  }
+  .info-details {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+  }
+  .info-details summary {
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .info-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .info-details summary::after {
+    content: "+";
+    font-size: 1.1rem;
+    color: #64748b;
+  }
+  .info-details[open] summary::after {
+    content: "−";
+  }
+  .info-body {
+    padding: 0.75rem 1rem 1rem;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    border-top: 1px solid #334155;
+  }
+  .info-body h4 {
+    color: #e2e8f0;
+    font-weight: 600;
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.875rem;
+  }
+  .info-body h4:first-child {
+    margin-top: 0;
+  }
+  .info-body ul {
+    padding-left: 1.25rem;
+    margin: 0.25rem 0;
+  }
+  .info-body li {
+    margin-bottom: 0.25rem;
+  }
+  .info-body p {
+    margin: 0.25rem 0;
+  }
+</style>
+<div id="game-wrapper">
+<div class="difficulty-row">
+<button class="diff-btn active" id="d-easy" onclick="setDiff('easy')">Easy</button>
+<button class="diff-btn" id="d-medium" onclick="setDiff('medium')">Medium</button>
+<button class="diff-btn" id="d-hard" onclick="setDiff('hard')">Hard</button>
+</div>
+<div class="score-row">
+<div class="stat">
+<div class="stat-label">Time</div>
+<div class="stat-value" id="timer-display">0:00</div>
+</div>
+<div class="stat">
+<div class="stat-label">Mistakes</div>
+<div class="stat-value" id="mistakes-display">0</div>
+</div>
+<div class="stat">
+<div class="stat-label">Best</div>
+<div class="stat-value" id="best-display">—</div>
+</div>
+</div>
+<div id="grid-wrap">
+<div id="sudoku-grid"></div>
+<div class="overlay" id="start-overlay">
+<span style="font-size: 2.5rem">🔢</span>
+<h2>Sudoku</h2>
+<p>Fill the grid so every row, column, and 3×3 box contains 1–9.</p>
+<button class="play-btn" onclick="startGame()">Play Game</button>
+</div>
+<div class="overlay" id="win-overlay" style="display: none">
+<span style="font-size: 2.5rem">🏆</span>
+<h2>You Win!</h2>
+<div class="summary-row">
+<div class="summary-stat">
+<div class="summary-label">Time</div>
+<div class="summary-value" id="go-time">0</div>
+</div>
+<div class="summary-stat">
+<div class="summary-label">Best</div>
+<div class="summary-value" id="go-best">0</div>
+</div>
+<div class="summary-stat">
+<div class="summary-label">Mistakes</div>
+<div class="summary-value" id="go-mistakes">0</div>
+</div>
+<div class="summary-stat">
+<div class="summary-label">Hints</div>
+<div class="summary-value" id="go-hints">0</div>
+</div>
+</div>
+<button class="play-btn" onclick="startGame()">New Game</button>
+</div>
+</div>
+<div id="numpad">
+<button class="num-btn" onclick="inputNum(1)">1</button>
+<button class="num-btn" onclick="inputNum(2)">2</button>
+<button class="num-btn" onclick="inputNum(3)">3</button>
+<button class="num-btn" onclick="inputNum(4)">4</button>
+<button class="num-btn" onclick="inputNum(5)">5</button>
+<button class="num-btn" onclick="inputNum(6)">6</button>
+<button class="num-btn" onclick="inputNum(7)">7</button>
+<button class="num-btn" onclick="inputNum(8)">8</button>
+<button class="num-btn" onclick="inputNum(9)">9</button>
+<button class="num-btn clear-btn" onclick="inputNum(0)" style="grid-column: span 1">✕</button>
+</div>
+<div class="action-row">
+<button class="action-btn" id="hint-btn" onclick="useHint()">💡 Hint (<span id="hints-left">3</span>)</button>
+<button class="action-btn" onclick="newGame()">New Game</button>
+</div>
+<div id="status-msg"></div>
+</div>
+<div class="info-section">
+<details class="info-details">
+<summary>How to Play</summary>
+<div class="info-body">
+<h4>Goal</h4>
+<p>Fill every empty cell so each row, column, and 3×3 box contains the digits 1–9 exactly once.</p>
+<h4>Controls — Desktop</h4>
+<ul>
+<li><strong>Click</strong> a cell to select it</li>
+<li><strong>Type 1–9</strong> to fill in a number</li>
+<li><strong>Delete / Backspace</strong> to erase your entry</li>
+<li><strong>Arrow keys</strong> to move between cells</li>
+</ul>
+<h4>Controls — Mobile</h4>
+<ul>
+<li><strong>Tap</strong> a cell to select it</li>
+<li>Use the <strong>number pad</strong> below the grid to enter digits</li>
+<li>Tap <strong>✕</strong> on the pad to erase</li>
+</ul>
+<h4>Hints &amp; Mistakes</h4>
+<ul>
+<li>Conflicts (duplicates in a row, column, or box) are highlighted in red in real time</li>
+<li>Each difficulty gives a limited number of hints — use them wisely</li>
+<li>Mistakes are counted whenever you place a number that conflicts</li>
+</ul>
+</div>
+</details>
+<details class="info-details">
+<summary>FAQ</summary>
+<div class="info-body">
+<h4>Is my best time saved?</h4>
+<p>Yes — best completion time per difficulty is saved in your browser's local storage.</p>
+<h4>What counts as a mistake?</h4>
+<p>
+    Any time you place a digit that creates a conflict (duplicate in the same row, column, or box) a mistake is
+    recorded, even if you later correct it.
+  </p>
+<h4>Do hints affect my score?</h4>
+<p>Hints are tracked and shown in your completion summary, but they don't affect your best time.</p>
+<h4>Can I change difficulty mid-game?</h4>
+<p>Clicking a difficulty button while a game is in progress starts a new game at that difficulty.</p>
+</div>
+</details>
+</div>
+<script>
+  const BEST_KEY = (d) => "mini-sudoku-best-" + d;
+  const REMOVE = { easy: 30, medium: 42, hard: 52 };
+  const MAX_HINTS = { easy: 5, medium: 3, hard: 1 };
+
+  let diff = "easy";
+  let puzzle = [],
+    solution = [],
+    board = [];
+  let selected = -1;
+  let elapsed = 0,
+    tickId = null,
+    running = false;
+  let mistakes = 0,
+    hintsUsed = 0;
+  let best = { easy: null, medium: null, hard: null };
+
+  function loadBests() {
+    ["easy", "medium", "hard"].forEach((d) => {
+      const v = localStorage.getItem(BEST_KEY(d));
+      best[d] = v ? parseInt(v, 10) : null;
+    });
+  }
+
+  function saveBest(d, t) {
+    best[d] = t;
+    localStorage.setItem(BEST_KEY(d), t);
+  }
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const ss = String(s % 60).padStart(2, "0");
+    return m + ":" + ss;
+  }
+
+  /* ---------- Sudoku generator ---------- */
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function canPlace(b, idx, n) {
+    const r = (idx / 9) | 0,
+      c = idx % 9;
+    const br = Math.floor(r / 3) * 3,
+      bc = Math.floor(c / 3) * 3;
+    for (let i = 0; i < 9; i++) {
+      if (b[r * 9 + i] === n) return false;
+      if (b[i * 9 + c] === n) return false;
+      if (b[(br + ((i / 3) | 0)) * 9 + bc + (i % 3)] === n) return false;
+    }
+    return true;
+  }
+
+  function fillBoard(b, idx = 0) {
+    if (idx === 81) return true;
+    if (b[idx] !== 0) return fillBoard(b, idx + 1);
+    const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    for (const n of nums) {
+      if (canPlace(b, idx, n)) {
+        b[idx] = n;
+        if (fillBoard(b, idx + 1)) return true;
+        b[idx] = 0;
+      }
+    }
+    return false;
+  }
+
+  function generatePuzzle() {
+    const sol = Array(81).fill(0);
+    fillBoard(sol);
+    solution = sol;
+
+    const p = [...sol];
+    const indices = shuffle([...Array(81).keys()]);
+    const toRemove = REMOVE[diff];
+    for (let i = 0; i < toRemove; i++) p[indices[i]] = 0;
+    puzzle = p;
+    board = [...p];
+  }
+
+  /* ---------- Conflict detection ---------- */
+  function getConflicts() {
+    const bad = new Set();
+    for (let idx = 0; idx < 81; idx++) {
+      const v = board[idx];
+      if (!v) continue;
+      const r = (idx / 9) | 0,
+        c = idx % 9;
+      const br = Math.floor(r / 3) * 3,
+        bc = Math.floor(c / 3) * 3;
+      for (let i = 0; i < 9; i++) {
+        const ri = r * 9 + i,
+          ci = i * 9 + c;
+        const bi = (br + ((i / 3) | 0)) * 9 + bc + (i % 3);
+        if (ri !== idx && board[ri] === v) {
+          bad.add(idx);
+          bad.add(ri);
+        }
+        if (ci !== idx && board[ci] === v) {
+          bad.add(idx);
+          bad.add(ci);
+        }
+        if (bi !== idx && board[bi] === v) {
+          bad.add(idx);
+          bad.add(bi);
+        }
+      }
+    }
+    return bad;
+  }
+
+  function getSameGroup(idx) {
+    const group = new Set();
+    const r = (idx / 9) | 0,
+      c = idx % 9;
+    const br = Math.floor(r / 3) * 3,
+      bc = Math.floor(c / 3) * 3;
+    for (let i = 0; i < 9; i++) {
+      group.add(r * 9 + i);
+      group.add(i * 9 + c);
+      group.add((br + ((i / 3) | 0)) * 9 + bc + (i % 3));
+    }
+    return group;
+  }
+
+  /* ---------- Rendering ---------- */
+  function buildGrid() {
+    const grid = document.getElementById("sudoku-grid");
+    grid.innerHTML = "";
+    for (let i = 0; i < 81; i++) {
+      const r = (i / 9) | 0,
+        c = i % 9;
+      const cell = document.createElement("div");
+      cell.className = "s-cell";
+      cell.dataset.idx = i;
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.addEventListener("click", () => selectCell(i));
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderBoard() {
+    const conflicts = getConflicts();
+    const group = selected >= 0 ? getSameGroup(selected) : new Set();
+    const selVal = selected >= 0 ? board[selected] : 0;
+
+    document.querySelectorAll(".s-cell").forEach((el) => {
+      const idx = +el.dataset.idx;
+      const v = board[idx];
+      el.textContent = v || "";
+
+      const isGiven = puzzle[idx] !== 0;
+      el.className = "s-cell" + (isGiven ? " given" : "");
+
+      if (idx === selected) {
+        el.classList.add("selected");
+      } else if (conflicts.has(idx)) {
+        el.classList.add("conflict");
+      } else if (selVal && v === selVal) {
+        el.classList.add("same-num");
+      } else if (group.has(idx)) {
+        el.classList.add("highlight");
+      }
+    });
+  }
+
+  /* ---------- Input ---------- */
+  function selectCell(idx) {
+    if (!running) return;
+    selected = idx;
+    renderBoard();
+  }
+
+  function inputNum(n) {
+    if (!running || selected < 0) return;
+    if (puzzle[selected] !== 0) return;
+    if (n !== 0) {
+      board[selected] = 0;
+      if (!canPlace(board, selected, n)) mistakes++;
+    }
+    board[selected] = n;
+    document.getElementById("mistakes-display").textContent = mistakes;
+    renderBoard();
+    checkWin();
+  }
+
+  function checkWin() {
+    if (board.some((v) => v === 0)) return;
+    if (getConflicts().size > 0) return;
+    // Board complete and valid
+    endGame();
+  }
+
+  /* ---------- Game flow ---------- */
+  function setDiff(d) {
+    diff = d;
+    document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active"));
+    document.getElementById("d-" + d).classList.add("active");
+    showBest();
+    startGame();
+  }
+
+  function showBest() {
+    const v = best[diff];
+    document.getElementById("best-display").textContent = v ? fmt(v) : "—";
+  }
+
+  function startGame() {
+    clearInterval(tickId);
+    document.getElementById("win-overlay").style.display = "none";
+    document.getElementById("start-overlay").style.display = "none";
+    document.getElementById("status-msg").textContent = "";
+
+    generatePuzzle();
+    selected = -1;
+    elapsed = 0;
+    mistakes = 0;
+    hintsUsed = 0;
+    running = true;
+
+    const hintsAllowed = MAX_HINTS[diff];
+    document.getElementById("hints-left").textContent = hintsAllowed - hintsUsed;
+    document.getElementById("mistakes-display").textContent = "0";
+    document.getElementById("timer-display").textContent = "0:00";
+    showBest();
+
+    buildGrid();
+    renderBoard();
+
+    tickId = setInterval(() => {
+      elapsed++;
+      document.getElementById("timer-display").textContent = fmt(elapsed);
+    }, 1000);
+  }
+
+  function newGame() {
+    startGame();
+  }
+
+  function useHint() {
+    if (!running) return;
+    const max = MAX_HINTS[diff];
+    if (hintsUsed >= max) {
+      document.getElementById("status-msg").textContent = "No hints remaining!";
+      return;
+    }
+    const emptyCells = [];
+    for (let i = 0; i < 81; i++) {
+      if (board[i] === 0 || board[i] !== solution[i]) emptyCells.push(i);
+    }
+    if (emptyCells.length === 0) return;
+    const idx = emptyCells[(Math.random() * emptyCells.length) | 0];
+    board[idx] = solution[idx];
+    hintsUsed++;
+    document.getElementById("hints-left").textContent = max - hintsUsed;
+    document.getElementById("status-msg").textContent = "";
+    selected = idx;
+    renderBoard();
+    checkWin();
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(tickId);
+
+    const isNew = best[diff] === null || elapsed < best[diff];
+    if (isNew) {
+      saveBest(diff, elapsed);
+      launchConfetti();
+    }
+    showBest();
+
+    document.getElementById("go-time").textContent = fmt(elapsed);
+    document.getElementById("go-best").textContent = fmt(best[diff]);
+    document.getElementById("go-mistakes").textContent = mistakes;
+    document.getElementById("go-hints").textContent = hintsUsed;
+
+    document.getElementById("win-overlay").style.display = "flex";
+  }
+
+  /* ---------- Keyboard ---------- */
+  document.addEventListener("keydown", (e) => {
+    if (!running) return;
+    if (e.key >= "1" && e.key <= "9") {
+      inputNum(+e.key);
+    } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+      inputNum(0);
+    } else if (e.key === "ArrowUp" && selected >= 9) {
+      selectCell(selected - 9);
+    } else if (e.key === "ArrowDown" && selected < 72) {
+      selectCell(selected + 9);
+    } else if (e.key === "ArrowLeft" && selected % 9 > 0) {
+      selectCell(selected - 1);
+    } else if (e.key === "ArrowRight" && selected % 9 < 8) {
+      selectCell(selected + 1);
+    }
+  });
+
+  /* ---------- Confetti ---------- */
+  function launchConfetti() {
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999";
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#7c3aed", "#db2777", "#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#fbbf24"];
+    const pieces = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      r: Math.random() * 6 + 3,
+      c: colors[(Math.random() * colors.length) | 0],
+      vx: (Math.random() - 0.5) * 4,
+      vy: Math.random() * 4 + 2,
+      rot: Math.random() * Math.PI * 2,
+      rv: (Math.random() - 0.5) * 0.2,
+    }));
+    const start = performance.now();
+    function draw(now) {
+      if (now - start > 3000) {
+        canvas.remove();
+        return;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.rv;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+        ctx.restore();
+      });
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // Read-only QA hook used by the automated game checks (not linked in the UI).
+  window.__sudokuDebug = () => ({
+    solution: [...solution], puzzle: [...puzzle], board: [...board], running, diff,
+  });
+
+  /* ---------- Init ---------- */
+  loadBests();
+  showBest();
+  buildGrid();
+</script>
+</div>
+
+
+</body>
+</html>

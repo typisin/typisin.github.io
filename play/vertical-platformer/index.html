@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<title>Vertical Platformer</title>
+<style>
+  :root { --navy:#0b1222; --ink:#f5f7ff; --muted:#9fb0cf; --lime:#c9ff7a; --violet:#7c6cff; --teal:#17c7b6; --amber:#ffb703; --coral:#ff6b6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .game-shell { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(900px 500px at 80% 0%, #2a1b78 0%, transparent 62%), linear-gradient(180deg, #111a30, #0b1222); }
+  canvas:focus { outline: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; touch-action: none; }
+  .hud { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; justify-content: space-between; gap: 10px; padding: 14px 16px; pointer-events: none; background: linear-gradient(180deg, rgba(5,10,22,.65), transparent); }
+  .hud-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(10,16,32,.6); backdrop-filter: blur(6px); font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .03em; }
+  .pill strong { color: #fff; font-size: 13px; letter-spacing: 0; }
+  .pill .lime { color: var(--lime); }
+  .overlay { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(7,12,26,.74); backdrop-filter: blur(5px); }
+  .overlay.hidden { display: none; }
+  .overlay .eyebrow { margin: 0; color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+  .overlay h1 { margin: 0; font-size: clamp(28px, 4.8vw, 54px); line-height: 1.02; letter-spacing: -.04em; }
+  .overlay p { margin: 0; max-width: 42ch; color: #c4cde2; font-size: clamp(13px, 1.7vw, 16px); line-height: 1.5; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 12px 22px; border: 0; border-radius: 999px; background: var(--lime); color: #10170a; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 28px rgba(201,255,122,.2); touch-action: manipulation; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .btn-secondary { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: none; }
+  .touch { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 5; display: none; justify-content: space-between; padding: 0 16px; pointer-events: none; }
+  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+  .tbtn { width: 58px; height: 58px; border-radius: 18px; border: 1px solid rgba(255,255,255,.22); background: rgba(12,20,40,.55); color: #fff; font-size: 20px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; backdrop-filter: blur(5px); user-select: none; -webkit-user-select: none; }
+  .tbtn:active { background: rgba(201,255,122,.22); }
+  @media (max-width: 820px), (pointer: coarse) { .touch { display: flex; } }
+  @media (max-width: 560px) { .hud { padding: 10px 10px; } .pill { padding: 6px 9px; font-size: 11px; } .pill strong { font-size: 12px; } .tbtn { width: 54px; height: 54px; } }
+</style>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/vertical-platformer/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <div class="hud" aria-hidden="true">
+    <div class="hud-group">
+      <span class="pill"><span class="lime">▲</span> Height <strong id="height">0 m</strong></span>
+      <span class="pill">Score <strong id="score">0</strong></span>
+    </div>
+    <div class="hud-group">
+      <span class="pill">Best <strong id="best">0</strong></span>
+    </div>
+  </div>
+  <canvas tabindex="0" id="game" width="960" height="540" role="img" aria-label="Vertical Platformer: jump up platforms, collect tokens and reach the flag."></canvas>
+  <div class="touch" aria-hidden="true">
+    <div class="touch-group">
+      <button class="tbtn" id="leftBtn" type="button" aria-label="Move left">◀</button>
+      <button class="tbtn" id="rightBtn" type="button" aria-label="Move right">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="tbtn" id="jumpBtn" type="button" aria-label="Jump">▲</button>
+    </div>
+  </div>
+  <div class="overlay" id="overlay">
+    <p class="eyebrow">Original mini game</p>
+    <h1 id="overlayTitle">Climb the tower</h1>
+    <p id="overlayText">Jump between the platforms, collect glowing tokens and reach the flag at the top. Fall off the tower and the run is over.</p>
+    <button class="btn" id="startBtn" type="button">Start climb</button>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 960, H = 540;
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const startBtn = document.getElementById('startBtn');
+  const heightEl = document.getElementById('height');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+
+  const START_Y = 2400;
+  const platforms = [];
+  const tokens = [];
+  const KEY = 'bgh-vertical-platformer-best';
+
+  function addPlatform(x, y, w, opts = {}) {
+    const p = { x, y, w, h: 16, goal: false, ...opts };
+    platforms.push(p);
+    return p;
+  }
+  function addToken(x, y) { tokens.push({ x, y, taken: false, phase: Math.random() * 6.28 }); }
+
+  function buildLevel() {
+    platforms.length = 0; tokens.length = 0;
+    const defs = [
+      [330, 2400, 300], [220, 2312, 150], [430, 2224, 150], [630, 2136, 160], [420, 2048, 150],
+      [180, 1960, 160], [340, 1872, 140], [560, 1784, 150], [720, 1696, 160], [500, 1608, 150],
+      [270, 1520, 160], [100, 1432, 150], [300, 1344, 160], [520, 1256, 160], [720, 1168, 160],
+      [500, 1080, 150], [280, 992, 160], [120, 904, 160], [330, 816, 150], [560, 728, 160],
+      [740, 640, 150], [520, 552, 160], [330, 464, 160], [510, 376, 150], [710, 288, 150], [570, 200, 170, { goal: true }]
+    ];
+    for (const [x, y, w, opts] of defs) addPlatform(x, y, w, opts);
+    // glowing tokens on a handful of platforms
+    for (const p of platforms) {
+      if (p.goal) continue;
+      if (Math.random() < 0.45) addToken(p.x + p.w / 2, p.y - 26);
+    }
+    // make sure several tokens exist
+    const idxs = [1, 4, 7, 10, 14, 17, 20, 23];
+    for (const i of idxs) {
+      const p = platforms[i]; if (p && !tokens.some(t => Math.abs(t.x - (p.x + p.w / 2)) < 5 && Math.abs(t.y - (p.y - 26)) < 5)) addToken(p.x + p.w / 2, p.y - 26);
+    }
+  }
+
+  const player = { x: 430, y: 2400 - 30, w: 26, h: 30, vx: 0, vy: 0, onGround: true, face: 1 };
+  const GRAVITY = 0.68;
+  const JUMP = -12.6;
+  const SPEED = 4.9;
+  const keys = { left: false, right: false, jump: false };
+  let state = 'ready'; // ready | playing | won | dead
+  let cameraY = 2000;
+  let score = 0, best = 0, heightM = 0, tokenCount = 0, startedAt = 0;
+  let jumpHeld = false;
+
+  try { best = Number(localStorage.getItem(KEY) || 0) || 0; } catch {}
+  bestEl.textContent = String(best);
+
+  function reset() {
+    buildLevel();
+    player.x = 430; player.y = START_Y - player.h; player.vx = 0; player.vy = 0; player.onGround = true; player.face = 1;
+    cameraY = 2010; score = 0; heightM = 0; tokenCount = 0; jumpHeld = false;
+    keys.left = keys.right = keys.jump = false;
+    state = 'ready';
+    updateHud();
+    draw();
+  }
+
+  function start() {
+    startBtn.blur();
+    reset();
+    state = 'playing';
+    canvas.focus();
+    startedAt = performance.now();
+    overlay.classList.add('hidden');
+  }
+  function finish(won) {
+    state = won ? 'won' : 'dead';
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = won ? 'You reached the top!' : 'So close!';
+    overlayText.textContent = won
+      ? `You climbed ${heightM} m and collected ${tokenCount} token${tokenCount === 1 ? '' : 's'} for a score of ${score}.`
+      : `You reached ${heightM} m with ${tokenCount} token${tokenCount === 1 ? '' : 's'} and a score of ${score}. Try another climb.`;
+    startBtn.textContent = 'Try again';
+    if (score > best) { best = score; bestEl.textContent = String(best); try { localStorage.setItem(KEY, String(best)); } catch {} }
+  }
+
+  function updateHud() {
+    heightEl.textContent = `${heightM} m`;
+    scoreEl.textContent = String(score);
+  }
+
+  function setKey(k, v) {
+    keys[k] = v;
+    if (k === 'jump') {
+      if (v) jumpHeld = true;
+      else jumpHeld = false;
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'Spacebar', 'a', 'd', 'A', 'D', 'w', 'W'].includes(e.key)) {
+      if (e.target === document.body || e.target === canvas) e.preventDefault();
+    }
+    if (state !== 'playing') {
+      if (e.key === 'Enter' || e.key === ' ') { start(); }
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') setKey('left', true);
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') setKey('right', true);
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') setKey('jump', true);
+  }, { passive: false });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') setKey('left', false);
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') setKey('right', false);
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') setKey('jump', false);
+  });
+
+  function bindTouch(id, k) {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); setKey(k, true); };
+    const off = (e) => { e.preventDefault(); setKey(k, false); };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+  }
+  bindTouch('leftBtn', 'left'); bindTouch('rightBtn', 'right'); bindTouch('jumpBtn', 'jump');
+  startBtn.addEventListener('click', start);
+
+  // Read-only QA hook used by the automated game checks (not linked in the UI).
+  window.__vpDebug = () => ({
+    state, heightM, score, tokenCount,
+    player: { x: player.x, y: player.y, w: player.w, h: player.h, vx: player.vx, vy: player.vy, onGround: player.onGround },
+    keys: { ...keys }, jumpHeld,
+    platforms: platforms.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, goal: p.goal })),
+  });
+
+  // stars
+  const stars = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.5 + 0.4, a: Math.random() * 0.6 + 0.2, s: Math.random() * 0.5 + 0.2 }));
+
+  function step() {
+    if (state !== 'playing') return;
+    const prevBottom = player.y + player.h;
+
+    // horizontal movement
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (dir !== 0) player.face = dir;
+    player.vx += (dir * SPEED - player.vx) * (player.onGround ? 0.35 : 0.16);
+    if (Math.abs(player.vx) < 0.05) player.vx = 0;
+    player.x += player.vx;
+    player.x = Math.max(6, Math.min(W - player.w - 6, player.x));
+
+    // jump
+    if (player.onGround && jumpHeld) {
+      player.vy = JUMP;
+      player.onGround = false;
+      jumpHeld = false;
+    }
+
+    // vertical physics
+    player.vy = Math.min(player.vy + GRAVITY, 17);
+    const prevY = player.y;
+    player.y += player.vy;
+
+    // landing (only when falling)
+    let landed = null;
+    if (player.vy > 0) {
+      for (const p of platforms) {
+        const bottom = player.y + player.h;
+        const wasAbove = prevBottom <= p.y + 2;
+        const isBelow = bottom >= p.y;
+        const overlap = player.x + player.w > p.x + 2 && player.x < p.x + p.w - 2;
+        if (wasAbove && isBelow && overlap) {
+          if (!landed || p.y < landed.y) landed = p;
+        }
+      }
+    }
+    if (landed) {
+      player.y = landed.y - player.h;
+      player.vy = 0;
+      player.onGround = true;
+      if (landed.goal) {
+        finish(true);
+        return;
+      }
+    } else {
+      player.onGround = false;
+    }
+
+    // height / score
+    heightM = Math.max(0, Math.round((START_Y - player.y) / 10));
+    score = Math.max(score, Math.floor(heightM * 2) + tokenCount * 25);
+    scoreEl.textContent = String(score);
+
+    // tokens
+    for (const t of tokens) {
+      if (t.taken) continue;
+      const dx = (player.x + player.w / 2) - t.x;
+      const dy = (player.y + player.h / 2) - (t.y + 6);
+      if (dx * dx + dy * dy < 24 * 24) {
+        t.taken = true; tokenCount++; score += 25; updateHud();
+      }
+    }
+
+    // camera
+    const target = Math.max(0, Math.min(2060, player.y - H * 0.62));
+    cameraY += (target - cameraY) * 0.16;
+
+    // death
+    if (player.y - cameraY > H + 80) {
+      finish(false);
+      return;
+    }
+    draw();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const backdrop = new Image();
+  backdrop.src = 'assets/backdrop.webp';
+
+  // Tappzo Skylark pack: climber, mossy ledges, goal ledge, star token.
+  const IMG = {};
+  function loadAsset(key, src) { const img = new Image(); img.decoding = 'async'; img.src = src; IMG[key] = img; }
+  loadAsset('climber', 'assets/climber.png');
+  loadAsset('platform', 'assets/platform.png');
+  loadAsset('platform-goal', 'assets/platform-goal.png');
+  loadAsset('token', 'assets/token.png');
+  function imgReady(img) { return !!(img && img.complete && img.naturalWidth > 0); }
+
+  function draw() {
+    // background
+    if (backdrop.complete && backdrop.naturalWidth > 0) {
+      ctx.drawImage(backdrop, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(5,10,22,.38)'; ctx.fillRect(0, 0, W, H);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#101a34'); bg.addColorStop(0.6, '#0b1222'); bg.addColorStop(1, '#0a1c22');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    }
+
+    // moon / glow
+    const glow = ctx.createRadialGradient(760, 90, 10, 760, 90, 260);
+    glow.addColorStop(0, 'rgba(201,255,122,.18)'); glow.addColorStop(1, 'rgba(201,255,122,0)');
+    ctx.fillStyle = glow; ctx.fillRect(480, 0, 480, 360);
+
+    // stars with parallax
+    for (const s of stars) {
+      let y = ((s.y - cameraY * 0.18) % H + H) % H;
+      ctx.globalAlpha = s.a * (0.7 + 0.3 * Math.sin(performance.now() / 900 + s.x));
+      ctx.fillStyle = '#dbe7ff';
+      ctx.beginPath(); ctx.arc(s.x, y, s.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // distant towers
+    ctx.fillStyle = 'rgba(124,108,255,.10)';
+    for (let i = 0; i < 7; i++) {
+      const x = 70 + i * 140; const h = 90 + ((i * 53) % 130);
+      ctx.fillRect(x, H - h, 70, h);
+    }
+
+    // platforms
+    for (const p of platforms) {
+      const sy = p.y - cameraY;
+      if (sy < -40 || sy > H + 40) continue;
+      const spr = IMG[p.goal ? 'platform-goal' : 'platform'];
+      if (imgReady(spr)) {
+        ctx.save();
+        ctx.shadowColor = p.goal ? 'rgba(201,255,122,.65)' : 'rgba(23,199,182,.35)';
+        ctx.shadowBlur = 14;
+        ctx.drawImage(spr, p.x - 8, sy - 9, p.w + 16, Math.round((p.w + 16) * 0.46));
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.shadowColor = p.goal ? 'rgba(201,255,122,.65)' : 'rgba(23,199,182,.35)';
+        ctx.shadowBlur = 14;
+        const g = ctx.createLinearGradient(0, sy, 0, sy + p.h);
+        g.addColorStop(0, p.goal ? '#d8ff9a' : '#9dffef'); g.addColorStop(1, p.goal ? '#5e8d1c' : '#0d7d72');
+        ctx.fillStyle = g;
+        roundRect(p.x, sy, p.w, p.h, 8); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(5,10,20,.35)';
+        ctx.fillRect(p.x + 6, sy + p.h, p.w - 12, 5);
+      }
+      if (p.goal) {
+        // flag
+        const fx = p.x + p.w / 2, fy = sy;
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(fx - 2, fy - 58, 4, 58);
+        ctx.fillStyle = '#c9ff7a'; ctx.beginPath(); ctx.moveTo(fx + 2, fy - 58); ctx.lineTo(fx + 32, fy - 48); ctx.lineTo(fx + 2, fy - 38); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0b1222'; ctx.font = '700 10px ui-sans-serif, system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('TOP', p.x + p.w / 2, sy - 68);
+      }
+    }
+
+    // tokens
+    for (const t of tokens) {
+      if (t.taken) continue;
+      const sy = t.y - cameraY;
+      if (sy < -30 || sy > H + 30) continue;
+      const pulse = 1 + 0.08 * Math.sin(performance.now() / 260 + t.phase);
+      ctx.save();
+      ctx.translate(t.x, sy + 4);
+      ctx.scale(pulse, pulse);
+      if (imgReady(IMG.token)) {
+        ctx.shadowColor = 'rgba(255,183,3,.65)'; ctx.shadowBlur = 12;
+        ctx.drawImage(IMG.token, -18, -18, 36, 36);
+      } else {
+        ctx.shadowColor = 'rgba(255,183,43,.75)'; ctx.shadowBlur = 14;
+        ctx.fillStyle = '#ffcf4d';
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, 6.283); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#9a6200';
+        ctx.font = '800 11px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('★', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    // player (screen coords)
+    const px = player.x, py = player.y - cameraY;
+    if (py > -80 && py < H + 80) {
+      const cx = px + player.w / 2, by = py + player.h + 4;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(cx, by - 1, 16, 5, 0, 0, 6.283); ctx.fill();
+      if (imgReady(IMG.climber)) {
+        const dir = player.face < 0 ? -1 : 1;
+        ctx.translate(cx, by);
+        ctx.scale(dir, 1);
+        ctx.drawImage(IMG.climber, -31, -66, 62, 66);
+      } else {
+        ctx.translate(cx, py + player.h / 2);
+        ctx.fillStyle = '#ff6b6b'; roundRect(-17, -8, 9, 18, 4); ctx.fill();
+        ctx.fillStyle = '#c9ff7a'; roundRect(-9, -12, 18, 24, 8); ctx.fill();
+        ctx.fillStyle = '#fff7e6'; ctx.beginPath(); ctx.arc(0, -17, 10, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#0b1222'; ctx.beginPath(); ctx.arc(-3.5, -18, 1.7, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(3.5, -18, 1.7, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#7c6cff'; roundRect(-11, 0, 22, 5, 2.5); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // soft vignette
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.9);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.32)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+
+  let last = performance.now();
+  let acc = 0;
+  function loop(now) {
+    const dt = Math.min(2.4, (now - last) / 16.6667); last = now;
+    if (state === 'playing') {
+      acc += dt;
+      let guard = 0;
+      while (acc >= 1 && guard < 4 && state === 'playing') { step(); acc -= 1; guard++; }
+    } else {
+      acc = 0;
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  buildLevel();
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

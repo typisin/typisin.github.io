@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.png" type="image/svg+xml" />
+<link rel="stylesheet" href="/play/_shared/ai-games.css" />
+<title>Prompt Guess</title>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="https://tappzo.com/play/prompt-guess/" rel="canonical"/>
+</head>
+<body>
+<div class="game-shell">
+  <header class="topbar">
+    <div class="stats">
+      <span class="pill">Score <b id="score" class="lime">0</b></span>
+      <span class="pill">Best <b id="best">0</b></span>
+    </div>
+    <span class="pill" id="progress">1 / 8</span>
+  </header>
+
+  <div class="stage">
+    <div class="card">
+      <div class="card-head">
+        <p class="eyebrow" style="margin:0">What was the prompt?</p>
+        <span class="counter" id="counter">Round 1 of 8</span>
+      </div>
+      <div class="result" id="result"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" hidden>
+        <strong id="feedbackTitle"></strong>
+        <p id="feedbackText"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="nextBtn" type="button" hidden>Next round</button>
+      </div>
+      <p class="note">The results and prompts are written for this game; no live AI service is used.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ai-panel">
+    <div class="ai-icon"><img src="/images/ai/prompt-guess.webp" alt="" width="80" height="80" /></div>
+  <p class="eyebrow">Tappzo AI Lab · Original mini game</p>
+  <h1 id="overlayTitle">Prompt Guess</h1>
+  <p id="overlayText">You see the result. Can you pick the prompt that most likely produced it? Read the wording carefully and choose one of the three prompts.</p>
+  <div class="score-line" id="scoreLine"></div>
+  <button class="btn" id="startBtn" type="button">Start guessing</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ROUNDS = [
+    {
+      result: 'A simple three-step morning routine: drink a glass of water, stretch for five minutes, and write down the one task that matters most today.',
+      options: ['Give me a simple three-step morning routine that takes ten minutes or less.', 'Write a bedtime story about a dragon who is afraid of the dark.', 'Explain how to fix a leaking tap, including the tools I will need.'],
+      correct: 0,
+      explain: 'The result is a short routine in exactly three steps, so the prompt likely asked for a simple, time-limited morning routine.'
+    },
+    {
+      result: "Subject: Plants while I'm away — Hi Sam, I'm heading out Friday for a week. Would you mind watering the two pots on my balcony? The key is under the mat. Thanks so much!",
+      options: ['Write a friendly email to a neighbour asking them to water my plants while I am away.', 'Write a formal complaint to my landlord about the balcony.', 'Write a short text to my boss asking for a week off.'],
+      correct: 0,
+      explain: 'The result is a friendly email to a named neighbour about watering plants for a week — a very specific request.'
+    },
+    {
+      result: "A short, cheerful product description for a reusable water bottle: 'Sip smarter. This 750 ml bottle keeps water cold for hours, fits most cup holders and comes in five colours.'",
+      options: ['Write a short, cheerful product description for a reusable water bottle.', 'Write a detailed technical specification for an insulated bottle.', 'Write a news article about plastic waste in the ocean.'],
+      correct: 0,
+      explain: 'It is short, cheerful and product-focused. The details back up the prompt\'s tone and purpose.'
+    },
+    {
+      result: 'Five name ideas for a cosy neighbourhood coffee shop: The Slow Drip, Corner Cup, Bitter & Bright, The Daily Grind, Steam & Sons.',
+      options: ['Suggest five names for a cosy neighbourhood coffee shop.', 'Suggest five names for a hardware shop.', 'Write a menu for a coffee shop.'],
+      correct: 0,
+      explain: 'The result is a list of five names, all connected to coffee and a local, relaxed feel.'
+    },
+    {
+      result: 'Step 1: Loosen the wheel nuts slightly. Step 2: Lift the car. Step 3: Remove the wheel. Step 4: Replace the tyre and refit the wheel. Step 5: Lower the car and tighten the nuts.',
+      options: ['Explain how to change a car wheel step by step for a complete beginner.', 'Write a story about a car race.', 'Describe the parts of a wheel and tyre.'],
+      correct: 0,
+      explain: 'The result is a beginner-friendly, numbered procedure for changing a wheel. The prompt asked for steps, not a story or parts list.'
+    },
+    {
+      result: 'A 60-word bedtime story about a sleepy fox who cannot fall asleep: “Once there was a little fox called Fen, who counted stars until the sky went quiet...”',
+      options: ['Write a 60-word bedtime story about a sleepy fox for a five-year-old.', 'Write a report on foxes in the wild.', 'Write a poem about the moon and the stars.'],
+      correct: 0,
+      explain: 'The result is a short bedtime story with a named fox and a word limit, matching the prompt\'s length and audience.'
+    },
+    {
+      result: "A polite message to the team: 'Hi team, a quick note to say the Thursday planning meeting has moved to 2 p.m. Same room. See you there.'",
+      options: ['Write a short, polite message to my team saying the planning meeting moved to 2 p.m. on Thursday.', 'Write a formal apology for missing a meeting.', 'Write a project meeting agenda for Thursday.'],
+      correct: 0,
+      explain: 'The result is a short, polite update about a moved meeting. The prompt matches its tone and exact details.'
+    },
+    {
+      result: 'A table comparing walking, cycling and the bus for a 5 km commute, with pros and cons for each.',
+      options: ['Make a table comparing walking, cycling and the bus for a 5 km commute, with pros and cons.', 'Write a guide to buying a bicycle.', 'Explain why commuting by car is expensive.'],
+      correct: 0,
+      explain: 'The result is a comparison table with three specific options. The prompt requested a table and pros and cons.'
+    }
+  ];
+
+  const resultEl = document.getElementById('result');
+  const optionsEl = document.getElementById('options');
+  const feedbackEl = document.getElementById('feedback');
+  const feedbackTitle = document.getElementById('feedbackTitle');
+  const feedbackText = document.getElementById('feedbackText');
+  const nextBtn = document.getElementById('nextBtn');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const scoreLine = document.getElementById('scoreLine');
+  const startBtn = document.getElementById('startBtn');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const progressEl = document.getElementById('progress');
+  const counterEl = document.getElementById('counter');
+  const KEY = 'bgh-prompt-guess-best';
+
+  let index = 0, score = 0, best = 0, answered = false, state = 'ready';
+  try { best = Number(localStorage.getItem(KEY) || 0) || 0; } catch {}
+  bestEl.textContent = String(best);
+
+  function updateHud() {
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(best);
+    progressEl.textContent = `${Math.min(index + 1, ROUNDS.length)} / ${ROUNDS.length}`;
+    counterEl.textContent = `Round ${Math.min(index + 1, ROUNDS.length)} of ${ROUNDS.length}`;
+  }
+  function render() {
+    const round = ROUNDS[index];
+    answered = false;
+    resultEl.textContent = round.result;
+    feedbackEl.hidden = true;
+    nextBtn.hidden = true;
+    optionsEl.innerHTML = '';
+    round.options.forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option';
+      btn.dataset.index = String(i);
+      btn.innerHTML = `<span class="key">${i + 1}</span><span class="label"></span>`;
+      btn.querySelector('.label').textContent = text;
+      btn.addEventListener('click', () => answer(i));
+      optionsEl.appendChild(btn);
+    });
+    updateHud();
+  }
+  function start() {
+    index = 0; score = 0; answered = false; state = 'playing';
+    overlay.classList.add('hidden'); startBtn.blur();
+    render();
+  }
+  function answer(choice) {
+    if (state !== 'playing' || answered) return;
+    answered = true;
+    const round = ROUNDS[index];
+    const correct = choice === round.correct;
+    if (correct) score++;
+    if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch {} }
+    [...optionsEl.querySelectorAll('.option')].forEach((btn, i) => {
+      if (i === round.correct) btn.classList.add('correct');
+      if (i === choice && !correct) btn.classList.add('wrong');
+      if (i === choice) btn.classList.add('chosen');
+      btn.disabled = true;
+    });
+    feedbackEl.hidden = false;
+    feedbackEl.className = `feedback ${correct ? 'good' : 'bad'}`;
+    feedbackTitle.textContent = correct ? 'Correct!' : 'Not quite.';
+    feedbackText.textContent = `The best match is: “${round.options[round.correct]}” ${round.explain}`;
+    nextBtn.hidden = false;
+    nextBtn.textContent = index === ROUNDS.length - 1 ? 'See results' : 'Next round';
+    updateHud();
+  }
+  function next() {
+    if (state !== 'playing' || !answered) return;
+    index++;
+    if (index >= ROUNDS.length) { finish(); return; }
+    render();
+  }
+  function finish() {
+    state = 'results';
+    overlay.classList.remove('hidden');
+    overlayTitle.textContent = 'Round complete';
+    overlayText.textContent = score >= 6 ? 'Nice reading. You picked up on tone, format and specificity.' : 'The best way to improve is to look for the format and tone words in the prompt. Try another round.';
+    scoreLine.innerHTML = `<span class="pill">Score <b>${score} / ${ROUNDS.length}</b></span><span class="pill">Best <b>${best}</b></span>`;
+    startBtn.textContent = 'Play again';
+  }
+
+  nextBtn.addEventListener('click', next);
+  startBtn.addEventListener('click', start);
+  document.addEventListener('keydown', (e) => {
+    if (state === 'ready' || state === 'results') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } return; }
+    if (state !== 'playing') return;
+    if (!answered) {
+      const n = Number(e.key);
+      if (n >= 1 && n <= 3) { e.preventDefault(); answer(n - 1); }
+    } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
+  });
+
+  window.__aiGame = { slug: 'prompt-guess', getState: () => ({ state, index: index + 1, score, best, answered }) };
+})();
+</script>
+</body>
+</html>
