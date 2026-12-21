@@ -32,6 +32,7 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/blackjack/" rel="canonical"/>
+<script src="../_shared/deal.js"></script>
 </head>
 <body class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
@@ -550,10 +551,12 @@ There is no time limit, so you can play at your own pace. Your best chip stack i
   }
 
   function renderHand(handEl, hand) {
+    const previous = handEl.childElementCount;
     handEl.innerHTML = "";
     for (const card of hand) {
       handEl.appendChild(renderCard(card));
     }
+    if (hand.length > 2 && hand.length > previous) dealCards([handEl.lastElementChild]);
   }
 
   function updateTotals(revealDealer) {
@@ -650,6 +653,10 @@ There is no time limit, so you can play at your own pace. Your best chip stack i
 
     document.getElementById("action-area").style.display = "flex";
     updateDoubleBtn();
+
+    const player = document.getElementById("player-hand").children;
+    const dealer = document.getElementById("dealer-hand").children;
+    dealCards([player[0], dealer[0], player[1], dealer[1]], null, 95);
 
     // Check for player blackjack immediately
     if (isBlackjack(playerHand)) {

@@ -32,6 +32,7 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/freecell/" rel="canonical"/>
+<script src="../_shared/deal.js"></script>
 </head>
 <body class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
@@ -594,6 +595,7 @@
     return deck;
   }
 
+  let openingTimer;
   function startGame() {
     computeCardSize();
     const deck = buildDeck();
@@ -616,7 +618,12 @@
     document.getElementById("gameover-overlay").style.display = "none";
     document.getElementById("undo-btn").disabled = true;
     startTimer();
-    autoPlayStep();
+    renderBoard();
+    dealTableau('#tableau-area');
+    clearTimeout(openingTimer);
+    openingTimer = setTimeout(() => {
+      if (!selected && !moveCount) autoPlayStep();
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
   }
 
   function newGame() {

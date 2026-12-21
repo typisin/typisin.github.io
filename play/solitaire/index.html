@@ -32,6 +32,7 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/solitaire/" rel="canonical"/>
+<script src="../_shared/deal.js"></script>
 </head>
 <body class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
@@ -647,6 +648,7 @@
     resetTimer();
     document.getElementById("win-overlay").style.display = "none";
     renderAll();
+    dealTableau("#tableau-row", document.getElementById("stock-card"));
   }
 
   function newWinnableGame() {
@@ -658,6 +660,7 @@
     resetTimer();
     document.getElementById("win-overlay").style.display = "none";
     renderAll();
+    dealTableau("#tableau-row", document.getElementById("stock-card"));
   }
 
   function undoMove() {
@@ -1028,6 +1031,7 @@
   // ---- Game logic ----
 
   function onStockClick(e) {
+    const drawn = Math.min(drawMode, state.stock.length);
     e.preventDefault();
     pushHistory();
     if (state.stock.length === 0) {
@@ -1047,6 +1051,8 @@
       }
     }
     renderAll();
+    if (drawn) dealCards([...document.querySelectorAll('#waste-pile .playing-card')].slice(-drawn),
+      document.getElementById('stock-pile'), 65);
   }
 
   function canMoveToFoundation(card, foundIdx) {
