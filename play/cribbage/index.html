@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cribbage — Tappzo</title>
+  <meta name="description" content="Play Cribbage against the computer in this free browser card game. Discard to the crib, peg, and count your hands to 121.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:site_name" content="Tappzo">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cribbage — Tappzo">
+  <meta property="og:description" content="Play Cribbage against the computer in this free browser card game.">
+  <meta property="og:url" content="https://tappzo.com/play/cribbage/">
+  <meta property="og:image" content="https://tappzo.com/og-default.jpg">
+  <link rel="canonical" href="https://tappzo.com/play/cribbage/">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/play/_shared/main.css">
+  <style>
+    :root {
+      --b-bg: #0b1222;
+      --b-line: rgba(255, 255, 255, 0.13);
+      --b-text: #e8eefc;
+      --b-muted: #9fb0cc;
+      --b-accent: #8d54ff;
+      --b-accent-2: #b98cff;
+      --b-table: #0d3b36;
+      --b-table-2: #071f22;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(900px 500px at 78% -10%, rgba(141, 84, 255, 0.26), transparent 60%),
+        radial-gradient(700px 420px at 8% 110%, rgba(46, 196, 182, 0.12), transparent 55%),
+        var(--b-bg);
+      color: var(--b-text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #cribbage-app { min-height: 100vh; display: flex; flex-direction: column; }
+    [hidden] { display: none !important; }
+    .screen { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .start-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 28px 18px; }
+    .start-card {
+      width: min(620px, 100%);
+      padding: clamp(24px, 5vw, 42px);
+      border: 1px solid var(--b-line);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), transparent 45%), rgba(12, 20, 36, 0.88);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
+      text-align: center;
+    }
+    .eyebrow { margin: 0 0 10px; color: var(--b-accent-2); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+    .start-card h1 { margin: 0 0 12px; font-size: clamp(2.1rem, 7vw, 3.6rem); line-height: 1; letter-spacing: -0.04em; }
+    .start-card p { max-width: 46ch; margin: 0 auto 18px; color: var(--b-muted); font-size: 1rem; line-height: 1.6; }
+    .start-rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+    .start-rules li { padding: 7px 11px; border: 1px solid var(--b-line); border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: #d4def2; font-size: 0.82rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px;
+      border: 0; border-radius: 12px; background: linear-gradient(180deg, #9a68ff, #7c3aed); color: #fff;
+      font: inherit; font-weight: 700; cursor: pointer; appearance: none;
+      box-shadow: 0 10px 24px rgba(124, 58, 237, 0.36); transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; filter: none; transform: none; box-shadow: none; }
+    .btn-ghost { min-height: 38px; padding: 8px 14px; border: 1px solid var(--b-line); background: rgba(255, 255, 255, 0.05); color: #dce6f8; box-shadow: none; }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+    .start-note { margin: 14px 0 0 !important; font-size: 0.78rem !important; color: #7f91ae !important; }
+    .game-screen { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    .game-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+      padding: 10px clamp(10px, 2.4vw, 22px); border-bottom: 1px solid var(--b-line);
+      background: rgba(7, 12, 24, 0.82); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5;
+    }
+    .game-header .brand { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-suit { color: #8ff0c2; font-size: 1.2rem; }
+    .scoreboard { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .score-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 9px; border: 1px solid var(--b-line); border-radius: 999px; background: rgba(255, 255, 255, 0.04); color: var(--b-muted); font-size: 0.74rem; white-space: nowrap; }
+    .score-chip b { color: #fff; font-size: 0.86rem; }
+    .score-chip small { color: #c7b3ff; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .score-chip.active { border-color: rgba(185, 140, 255, 0.72); background: rgba(141, 84, 255, 0.18); color: #fff; }
+    .table-area { display: flex; flex-direction: column; gap: 8px; width: min(1040px, 100%); margin: 0 auto; padding: 10px clamp(8px, 2.2vw, 20px) 16px; }
+    .message { min-height: 22px; text-align: center; color: #c7d2e7; font-size: 0.86rem; line-height: 1.4; }
+    .table-top { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
+    .info-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 66px; padding: 7px 8px; border: 1px solid var(--b-line); border-radius: 12px; background: rgba(12, 20, 36, 0.72); text-align: center; }
+    .panel-label { color: #a9b8cf; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .panel-value { color: #dbe5f6; font-size: 0.74rem; }
+    .backs { display: flex; align-items: center; min-height: 24px; }
+    .card-back { width: 17px; height: 24px; margin-left: -6px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 3px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 5px), linear-gradient(145deg, #5b2ea8, #2a174f); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+    .card-back:first-child { margin-left: 0; }
+    .starter-slot { display: flex; align-items: center; justify-content: center; width: clamp(42px, 5.6vw, 58px); aspect-ratio: 5 / 7; }
+    .starter-slot .card { width: 100%; }
+    .starter-empty { width: 100%; height: 100%; border: 1px dashed rgba(255, 255, 255, 0.18); border-radius: 7px; background: rgba(0, 0, 0, 0.12); }
+    .peg-panel { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; background: radial-gradient(420px 150px at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%), linear-gradient(160deg, var(--b-table), var(--b-table-2)); box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.24); }
+    .peg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .peg-count { color: #fff; font-size: 0.86rem; font-weight: 700; }
+    .peg-bar { height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+    .peg-bar-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #8ff0c2, #ffd166); transition: width 0.2s ease; }
+    .peg-pile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; min-height: 60px; padding: 4px; }
+    .peg-pile .card { width: clamp(34px, 4.4vw, 46px); }
+    .peg-empty { color: #a9b8cf; font-size: 0.72rem; }
+    .peg-log { display: flex; flex-direction: column; gap: 2px; max-height: 72px; overflow-y: auto; color: #c3cfe2; font-size: 0.7rem; line-height: 1.35; }
+    .peg-log div:last-child { color: #fff; }
+    .discard-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 8px 10px; border: 1px solid rgba(185, 140, 255, 0.24); border-radius: 12px; background: rgba(141, 84, 255, 0.09); color: #dcd1ff; font-size: 0.84rem; }
+    .hand-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--b-muted); font-size: 0.75rem; padding: 0 2px; }
+    .hand { display: flex; align-items: flex-end; justify-content: center; min-height: 88px; padding: 8px 6px 4px; }
+    .hand .card { margin-left: -22px; }
+    .hand .card:first-child { margin-left: 0; }
+    .card {
+      position: relative; display: flex; flex-direction: column; justify-content: space-between;
+      width: clamp(48px, 6.2vw, 72px); aspect-ratio: 5 / 7; padding: 5px 5px 4px;
+      border: 1px solid rgba(15, 23, 42, 0.24); border-radius: 8px; background: linear-gradient(160deg, #ffffff, #eef1f8);
+      color: #172033; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28); font-family: "Georgia", "Times New Roman", serif;
+      line-height: 1; user-select: none; flex: 0 0 auto; text-align: left; appearance: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+    }
+    .card.red { color: #c0122f; }
+    .card .top { display: flex; align-items: center; gap: 2px; font-weight: 700; }
+    .card .rank { font-size: clamp(0.74rem, 1.2vw, 0.96rem); }
+    .card .suit { font-size: clamp(0.82rem, 1.3vw, 1.04rem); }
+    .card .big-suit { margin: auto; font-size: clamp(1.2rem, 2.2vw, 1.7rem); opacity: 0.92; }
+    .card .bottom { align-self: flex-end; display: flex; align-items: center; gap: 2px; font-weight: 700; transform: rotate(180deg); }
+    .hand .card { cursor: pointer; }
+    .hand .card:hover, .hand .card:focus-visible { transform: translateY(-8px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.38); }
+    .hand .card:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .hand .card.selected { transform: translateY(-13px); outline: 2px solid var(--b-accent-2); outline-offset: 2px; }
+    .hand .card.playable { box-shadow: 0 0 0 2px rgba(143, 240, 194, 0.35), 0 4px 10px rgba(0, 0, 0, 0.28); }
+    .hand .card.dim { opacity: 0.42; cursor: default; }
+    .hand .card.dim:hover { transform: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28); }
+    .show-panel { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--b-line); border-radius: 14px; background: rgba(12, 20, 36, 0.84); }
+    .show-result { display: flex; flex-direction: column; gap: 5px; padding: 8px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+    .show-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+    .show-head b { font-size: 0.82rem; }
+    .show-score { color: var(--b-muted); font-size: 0.72rem; }
+    .show-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+    .show-cards .card { width: clamp(32px, 4.4vw, 44px); padding: 3px 3px 2px; border-radius: 6px; }
+    .show-breakdown { color: #c7d2e7; font-size: 0.7rem; line-height: 1.35; }
+    .show-note { margin: 0; color: var(--b-muted); font-size: 0.78rem; }
+    .mini-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 44px; }
+    @media (max-width: 720px) {
+      .game-header { padding: 8px 10px; }
+      .game-header .brand { font-size: 0.98rem; }
+      .scoreboard { justify-content: flex-start; order: 3; width: 100%; }
+      .score-chip { padding: 4px 7px; font-size: 0.66rem; }
+      .table-area { padding: 7px 7px 12px; gap: 6px; }
+      .table-top { gap: 5px; }
+      .info-panel { min-height: 58px; padding: 5px 4px; border-radius: 10px; }
+      .panel-label { font-size: 0.56rem; }
+      .panel-value { font-size: 0.64rem; }
+      .card-back { width: 14px; height: 20px; }
+      .starter-slot { width: 42px; }
+      .peg-panel { padding: 7px; border-radius: 12px; gap: 5px; }
+      .peg-pile { min-height: 54px; gap: 3px; }
+      .peg-pile .card { width: 34px; }
+      .peg-log { max-height: 60px; font-size: 0.64rem; }
+      .hand { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; min-height: 0; padding: 6px 2px 2px; }
+      .hand .card { width: 100%; margin-left: 0; }
+      .hand .card:hover, .hand .card:focus-visible { transform: translateY(-4px); }
+      .hand .card.selected { transform: translateY(-5px); }
+      .card { padding: 4px 4px 3px; border-radius: 6px; }
+      .show-result { padding: 6px; }
+      .show-cards .card { width: 36px; }
+      .btn { min-height: 40px; padding: 8px 16px; font-size: 0.86rem; }
+      .btn-ghost { min-height: 34px; padding: 6px 10px; font-size: 0.74rem; }
+    }
+    @media (max-width: 420px) {
+      .start-wrap { padding: 16px 10px; }
+      .start-card { padding: 22px 16px; border-radius: 16px; }
+      .start-card p { font-size: 0.9rem; }
+      .start-rules li { font-size: 0.72rem; padding: 6px 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="cribbage-app">
+    <section id="start-screen" class="screen">
+      <div class="start-wrap">
+        <div class="start-card">
+          <p class="eyebrow">Tappzo · Classic card game</p>
+          <h1>Cribbage</h1>
+          <p>Play Cribbage against the computer. Discard two cards to the crib, peg to 31, then count your hand and the crib. The first player to 121 wins.</p>
+          <ul class="start-rules" aria-label="Quick rules">
+            <li>2 players</li>
+            <li>Against the computer</li>
+            <li>First to 121</li>
+            <li>Two-player rules</li>
+          </ul>
+          <button id="start-button" class="btn" type="button">Play Game</button>
+          <p class="start-note">Single-player vs the computer. No download. No sign-up.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="game-screen" hidden>
+      <header class="game-header">
+        <div class="brand"><span class="brand-suit" aria-hidden="true">♣</span> Cribbage</div>
+        <div id="scoreboard" class="scoreboard" aria-label="Scores"></div>
+        <button id="new-game" class="btn btn-ghost" type="button">New game</button>
+      </header>
+      <main class="table-area">
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <div class="table-top">
+          <div class="info-panel">
+            <span class="panel-label">Computer</span>
+            <span id="opponent-count" class="panel-value"></span>
+            <div id="opponent-backs" class="backs" aria-hidden="true"></div>
+          </div>
+          <div class="info-panel">
+            <span id="crib-label" class="panel-label">Crib</span>
+            <div id="crib-cards" class="mini-cards"></div>
+          </div>
+          <div class="info-panel">
+            <span class="panel-label">Starter</span>
+            <div id="starter-card" class="starter-slot"></div>
+          </div>
+        </div>
+        <div id="peg-panel" class="peg-panel" hidden>
+          <div class="peg-head"><span class="panel-label">Count</span><span id="peg-count" class="peg-count"></span></div>
+          <div class="peg-bar" aria-hidden="true"><div id="peg-bar-fill" class="peg-bar-fill"></div></div>
+          <div id="peg-pile" class="peg-pile" aria-label="Cards in play"></div>
+          <div id="peg-log" class="peg-log" aria-label="Recent pegging plays"></div>
+        </div>
+        <div id="discard-controls" class="discard-controls" hidden>
+          <span id="discard-label">Discard 2 cards to the crib</span>
+          <button id="discard-button" class="btn" type="button" disabled>Discard 2 to crib</button>
+        </div>
+        <div id="hand-label-row" class="hand-label"><span id="hand-label">Your hand</span><span id="hand-count"></span></div>
+        <div id="hand" class="hand" aria-label="Your hand"></div>
+        <div id="show-panel" class="show-panel" hidden></div>
+        <div id="actions" class="actions"></div>
+      </main>
+    </section>
+  </div>
+  <script type="module" src="./cribbage-ui.js"></script>
+</body>
+</html>

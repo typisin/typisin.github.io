@@ -5,7 +5,7 @@
 ## Main pages
 - [Home](https://tappzo.com/): browser games hub
 - [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games
-- [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, blackjack, checkers, connect four, reversi
+- [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, blackjack, checkers, connect four, reversi, hearts, cribbage
 - [Platformer Games](https://tappzo.com/categories/platformer/): vertical platformer and sky jump
 - [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
 - [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle
@@ -24,5 +24,5 @@
 
 ## Notes
 - The 12 card, puzzle and two-player games are MIT-licensed Mini Games, self-hosted with attribution.
-- The 8 platformer, tower defense and AI games are original implementations built for this site.
+- The 8 platformer, tower defense and AI games, plus Hearts and Cribbage, are original implementations built for this site.
 - Game pages are playable in the browser; the play files under /play/ are noindexed.
