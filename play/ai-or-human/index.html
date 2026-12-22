@@ -124,6 +124,7 @@
     updateHud();
   }
   function start() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     items = shuffle(ITEMS);
     index = 0; score = 0; streak = 0; answered = false;
     overlay.classList.add('hidden');
@@ -134,6 +135,7 @@
   function answer(choice) {
     if (state !== 'playing' || answered) return;
     answered = true;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'level', level: index + 1 } }));
     const item = items[index];
     const correct = choice === item.label;
     if (correct) { score++; streak++; if (streak > best) { best = streak; try { localStorage.setItem(KEY, String(best)); } catch {} } }
@@ -160,6 +162,7 @@
     render();
   }
   function finish() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'complete' } }));
     state = 'results';
     overlay.classList.remove('hidden');
     overlayTitle.textContent = 'Round complete';

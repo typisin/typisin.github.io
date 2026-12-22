@@ -137,8 +137,10 @@
     setHint('Pick a defender, then click a lane slot.');
     updateHud(); draw();
   }
-  function start() { startBtn.blur(); reset(); overlay.classList.add('hidden'); }
+  function start() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } })); startBtn.blur(); reset(); overlay.classList.add('hidden'); }
   function end(won) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: won ? 'win' : 'over' } }));
     gameState = won ? 'won' : 'lost'; waveActive = false;
     overlay.classList.remove('hidden');
     overlayTitle.textContent = won ? 'The castle stands!' : 'The castle has fallen';
@@ -244,6 +246,7 @@
     if (hearts <= 0 && gameState === 'playing') { end(false); return; }
     if (waveActive && spawnLeft === 0 && enemies.length === 0) {
       waveActive = false;
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'level', level: wave } }));
       if (wave >= TOTAL_WAVES) { updateHud(); end(true); return; }
       setHint(`Wave ${wave} cleared. Add a defender or upgrade, then start wave ${wave + 1}.`);
       updateHud();

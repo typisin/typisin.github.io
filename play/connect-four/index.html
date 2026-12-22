@@ -597,6 +597,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     board = Array.from({ length: ROWS }, () => Array(COLS).fill(""));
     currentPlayer = "R";
     gameOver = false;
@@ -734,6 +735,7 @@
   }
 
   function endGame(winner) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: winner === null ? 'draw' : mode !== 'machine' ? 'complete' : winner === 'R' ? 'win' : 'over' } }));
     gameOver = true;
 
     if (winner === "R") {

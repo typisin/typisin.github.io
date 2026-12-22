@@ -384,6 +384,7 @@ Easy AI if you want a win.</p>
   }
 
   function resetGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
     board = Array(9).fill("");
     gameOver = false;
     currentTurn = "X";
@@ -470,6 +471,7 @@ Easy AI if you want a win.</p>
 
   function play(i) {
     if (gameOver || board[i]) return;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
 
     if (mode === "machine") {
       board[i] = human;
@@ -504,6 +506,7 @@ Easy AI if you want a win.</p>
   }
 
   function finish(res) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: res.winner !== 'X' && res.winner !== 'O' ? 'draw' : mode !== 'machine' ? 'complete' : res.winner === 'X' ? 'win' : 'over' } }));
     gameOver = true;
     if (res.winner === "X") {
       scores.X++;

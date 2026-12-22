@@ -600,6 +600,7 @@
   }
 
   function handleWin() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
     gameWon = true;
     stopTimer();
 
@@ -635,6 +636,7 @@
     startTimer();
     [tiles[idx], tiles[emptyIdx]] = [tiles[emptyIdx], tiles[idx]];
     moves++;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
     document.getElementById("moves-display").textContent = moves;
     renderBoard();
 
@@ -679,6 +681,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
     gameWon = false;
     moves = 0;
     document.getElementById("moves-display").textContent = "0";

@@ -641,6 +641,7 @@
   function endGame() {
     gameOver = true;
     const { black, white } = countDiscs(board);
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: black === white ? 'draw' : mode !== 'machine' ? 'complete' : black > white ? 'win' : 'over' } }));
 
     // Update best (tracks black disc count)
     let isNewBest = false;
@@ -809,6 +810,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     board = emptyBoard();
     // Standard starting position
     board[3][3] = "W";

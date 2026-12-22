@@ -135,6 +135,7 @@
   }
 
   function start() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     startBtn.blur();
     reset();
     state = 'playing';
@@ -143,6 +144,7 @@
     overlay.classList.add('hidden');
   }
   function finish(won) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: won ? 'win' : 'over' } }));
     state = won ? 'won' : 'dead';
     overlay.classList.remove('hidden');
     overlayTitle.textContent = won ? 'You reached the top!' : 'So close!';

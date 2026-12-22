@@ -639,6 +639,7 @@ There is no time limit, so you can play at your own pace. Your best chip stack i
 
   function deal() {
     if (bet === 0 || bet > chips) return;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     gamePhase = "playing";
     document.getElementById("bet-area").style.display = "none";
     document.getElementById("round-overlay").style.display = "none";
@@ -752,6 +753,7 @@ There is no time limit, so you can play at your own pace. Your best chip stack i
 
   // ── End round ─────────────────────────────────────────────────────────────
   function endRound(outcome, message) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: outcome === 'push' ? 'draw' : outcome === 'lose' ? 'over' : 'win' } }));
     gamePhase = "result";
     document.getElementById("action-area").style.display = "none";
 

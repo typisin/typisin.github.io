@@ -547,6 +547,7 @@
   }
 
   function start() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     startBtn.blur();
     ensureAudio();
     startMusic();
@@ -556,6 +557,7 @@
   }
 
   function end(won) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: won ? 'win' : 'over' } }));
     gameState = won ? 'won' : 'lost';
     waveActive = false;
     hideBanner();
@@ -1177,6 +1179,7 @@
 
     if (waveActive && spawnIndex >= waveQueue.length && enemies.length === 0) {
       waveActive = false;
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'level', level: wave } }));
       if (wave >= TOTAL_WAVES) { updateHud(); end(true); return; }
       nextWaveTimer = 5;
       const nextEv = EVENTS[waveEvents[wave]];

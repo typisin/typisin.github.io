@@ -370,6 +370,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
     const cfg = DIFFS[diff];
     cols = cfg.cols;
     rows = cfg.rows;
@@ -424,6 +425,7 @@
     if (gameState === "idle") {
       placeMines(r, c);
       gameState = "playing";
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
       startTime = Date.now();
       timerInterval = setInterval(() => {
         timerSecs = Math.floor((Date.now() - startTime) / 1000);
@@ -433,6 +435,7 @@
     if (grid[r][c] === -1) {
       revealed[r][c] = true;
       gameState = "over";
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'over' } }));
       clearInterval(timerInterval);
       for (let rr = 0; rr < rows; rr++)
         for (let cc = 0; cc < cols; cc++) if (grid[rr][cc] === -1) revealed[rr][cc] = true;
@@ -446,6 +449,7 @@
     for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) if (revealed[rr][cc]) revCount++;
     if (revCount >= safe) {
       gameState = "win";
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
       clearInterval(timerInterval);
       const t = Math.floor((Date.now() - startTime) / 1000);
       const prev = getBest(diff);

@@ -181,6 +181,7 @@
     if (state !== 'playing') return;
     release();
     state = 'paused';
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'pause' } }));
     eyebrow.textContent = format(run.score) + ' pts · ' + run.combo + ' combo';
     overlayTitle.textContent = 'Paused';
     overlayText.textContent = 'Aim for bright centers. Gold rails launch you higher. Cracked rails break after one jump. Three stars give you a rescue.';
@@ -296,6 +297,8 @@
   }
 
   function start(forceRestart = false) {
+    const action = forceRestart ? 'start' : state === 'paused' ? 'resume' : state === 'won' ? 'continue' : 'start';
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action } }));
     audio.unlock();
     updateSound();
     if (forceRestart) saveRecords();
@@ -309,6 +312,7 @@
   }
 
   function finish(won = false) {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: won ? 'win' : 'over' } }));
     release();
     state = won ? 'won' : 'dead';
     const record = run.score > bestScore;

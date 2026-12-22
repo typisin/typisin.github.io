@@ -684,6 +684,7 @@
   }
 
   function startGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     clearInterval(tickId);
     document.getElementById("win-overlay").style.display = "none";
     document.getElementById("start-overlay").style.display = "none";
@@ -738,6 +739,7 @@
   }
 
   function endGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
     running = false;
     clearInterval(tickId);
 

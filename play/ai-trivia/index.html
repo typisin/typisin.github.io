@@ -109,12 +109,14 @@
     updateHud();
   }
   function start() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     index = 0; score = 0; answered = false; state = 'playing';
     overlay.classList.add('hidden'); startBtn.blur(); render();
   }
   function answer(choice) {
     if (state !== 'playing' || answered) return;
     answered = true;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'level', level: index + 1 } }));
     const item = QUESTIONS[index];
     const correct = choice === item.correct;
     if (correct) score++;
@@ -140,6 +142,7 @@
     render();
   }
   function finish() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'complete' } }));
     state = 'results';
     overlay.classList.remove('hidden');
     overlayTitle.textContent = 'Quiz complete';

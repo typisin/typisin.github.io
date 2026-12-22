@@ -415,6 +415,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     grid = newGrid();
     score = 0;
     gameWon = false;
@@ -459,6 +460,7 @@
       }
     }
     if (JSON.stringify(grid) !== prev) {
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
       addRandom(grid);
       if (score > best) {
         best = score;
@@ -469,11 +471,13 @@
     }
     render();
     if (gameWon) {
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
       launchConfetti();
       showOverlay("You Win! 🎉", "Score: " + score, "Keep Going");
     } else if (isGameOver()) {
       if (newBestThisGame) launchConfetti();
       showOverlay("Game Over", "Score: " + score, "Try Again");
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'over' } }));
     }
   }
 

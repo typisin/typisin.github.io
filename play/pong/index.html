@@ -561,6 +561,7 @@
   }
 
   function startGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     cancelAnimationFrame(demoAnimId);
     demoAnimId = null;
     if (orientation === "vertical") {
@@ -879,6 +880,7 @@
     drawScene(orientation === "vertical" ? p1x : p1y, orientation === "vertical" ? p2x : p2y, ball);
 
     const playerWon = gameMode === "pvp" ? p1Won : playerSide === "left" ? p1Won : !p1Won;
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: gameMode === 'pvp' ? 'complete' : playerWon ? 'win' : 'over' } }));
 
     if (playerWon && gameMode === "ai") {
       wins++;

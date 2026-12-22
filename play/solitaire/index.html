@@ -630,6 +630,7 @@
   }
 
   function pushHistory() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
     startTimer();
     history.push(cloneState(state));
     if (history.length > 50) history.shift();
@@ -643,6 +644,7 @@
   }
 
   function newGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
     history = [];
     state = initState();
     resetTimer();
@@ -652,6 +654,7 @@
   }
 
   function newWinnableGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
     drawMode = 1;
     document.getElementById("draw1-btn").classList.add("active");
     document.getElementById("draw3-btn").classList.remove("active");
@@ -1187,6 +1190,7 @@
     const total = state.foundations.reduce((s, f) => s + f.length, 0);
     if (total < 52) return;
     stopTimer();
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
     launchConfetti();
     const s = state.score;
     if (s > best) {

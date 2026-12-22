@@ -597,6 +597,7 @@
 
   let openingTimer;
   function startGame() {
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
     computeCardSize();
     const deck = buildDeck();
     tableau = [];
@@ -951,6 +952,7 @@
   function checkWin() {
     if (!foundations.every((f) => f === 13)) return false;
     stopTimer();
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
     if (best === null || moveCount < best) {
       best = moveCount;
       localStorage.setItem(BEST_KEY, best);
