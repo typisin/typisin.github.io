@@ -8,7 +8,7 @@
 - [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, blackjack, checkers, connect four, reversi, hearts, cribbage
 - [Platformer Games](https://tappzo.com/categories/platformer/): vertical platformer and sky jump
 - [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
-- [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle
+- [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle, block puzzle torture
 - [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
 - [Blog](https://tappzo.com/blog/): guides and lists
 - [About](https://tappzo.com/about/): how the hub works and open-source attribution
@@ -25,4 +25,5 @@
 ## Notes
 - The 12 card, puzzle and two-player games are MIT-licensed Mini Games, self-hosted with attribution.
 - The 8 platformer, tower defense and AI games, plus Hearts and Cribbage, are original implementations built for this site.
+- Block Puzzle Torture is an unofficial fan-made game; it is not affiliated with the original Block Puzzle creator and uses original code, art and levels.
 - Game pages are playable in the browser; the play files under /play/ are noindexed.

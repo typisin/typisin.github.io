@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.png" type="image/svg+xml">
+<title>Block Puzzle Torture — Fan Puzzle</title>
+<meta content="noindex, nofollow" name="robots">
+<link href="https://tappzo.com/play/block-puzzle-torture/" rel="canonical">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">BPT</div>
+      <div class="brand-copy">
+        <p class="kicker">Tappzo · Unofficial fan puzzle</p>
+        <p class="game-name">Block Puzzle Torture</p>
+      </div>
+    </div>
+    <div class="hud-stats" aria-label="Game status">
+      <span class="stat">Level <b id="level">1</b>/<span id="levelTotal">8</span></span>
+      <span class="stat round">Score <b id="score">0</b></span>
+      <span class="stat">Cuts <b id="cuts">0</b></span>
+      <span class="mode-badge" id="modeBadge">Torture</span>
+    </div>
+    <div class="hud-actions">
+      <button class="btn" id="rotateBtn" type="button" title="Rotate the selected block (R)">Rotate <kbd>R</kbd></button>
+      <button class="btn" id="cutBtn" type="button" aria-pressed="false" title="Cut a cube from a tray block (C)">Scissors <kbd>C</kbd></button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main class="arena">
+    <section class="panel board-panel" aria-labelledby="boardTitle">
+      <div class="panel-head">
+        <div>
+          <p class="panel-eyebrow">The tray</p>
+          <h2 class="panel-title" id="boardTitle">Fill every cell</h2>
+        </div>
+        <p class="panel-note" id="boardNote">Drag a block onto the tray. Extra cubes have to be cut off first.</p>
+      </div>
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="4 by 4 puzzle tray"></div>
+      </div>
+      <p class="hint" id="hint">Drag a block from the tray onto the board. Tap a block to select it, then rotate or cut.</p>
+    </section>
+
+    <aside class="panel tray-panel" aria-labelledby="trayTitle">
+      <div class="tray-head">
+        <div>
+          <p class="panel-eyebrow">Your blocks</p>
+          <h2 class="panel-title" id="trayTitle">Tray</h2>
+        </div>
+      </div>
+      <div class="tray-wrap">
+        <div class="tray" id="tray" role="list" aria-label="Blocks to place"></div>
+      </div>
+      <div class="bin" id="bin" aria-label="Bin for leftover cubes">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 10h18l-1.6 17H8.6L7 10Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11 10V7.5A1.5 1.5 0 0 1 12.5 6h7A1.5 1.5 0 0 1 21 7.5V10M13 14v8M19 14v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="bin-copy"><strong>Bin</strong><span>Drop a whole block here to discard it</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="overlay start" id="overlay">
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+      <p class="kicker" id="overlayKicker">Tappzo · Unofficial fan puzzle</p>
+      <h2 id="overlayTitle">Block Puzzle Torture</h2>
+      <p class="lead" id="overlayText">Fit every little block into the wooden tray. Cut away extra cubes with the scissors, send the offcuts to the bin, and fill every cell.</p>
+      <div class="mode-picker" id="modePicker" role="group" aria-label="Choose a mode">
+        <button type="button" data-mode="torture" aria-pressed="true"><strong>Torture</strong><small>Extra cubes to cut</small></button>
+        <button type="button" data-mode="friendly" aria-pressed="false"><strong>Friendly</strong><small>No cutting required</small></button>
+      </div>
+      <div class="overlay-stats" id="overlayStats" hidden></div>
+      <div class="overlay-actions">
+        <button class="btn primary" id="overlayPrimary" type="button">Start puzzle</button>
+        <button class="btn" id="overlaySecondary" type="button" hidden>Back</button>
+      </div>
+      <p class="fineprint" id="fineprint">Fan-made, not affiliated with the original Block Puzzle creator. All code and character art in this version were made for Tappzo.</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
