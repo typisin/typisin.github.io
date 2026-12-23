@@ -251,11 +251,11 @@ function startLevel(level) {
   state.levelStartCuts = state.cuts;
   hideOverlay();
   render();
-  emit('level', { level: state.level });
 }
 
 function resetLevel() {
   if (state.status === 'ready') return;
+  const wasFailed = state.status === 'failed';
   state.status = 'playing';
   state.score = state.levelStartScore;
   state.cuts = state.levelStartCuts;
@@ -263,6 +263,7 @@ function resetLevel() {
   state.cutMode = false;
   state.preview = null;
   startLevel(state.level);
+  if (wasFailed) emit('start');
   toast('Tray reset.');
 }
 
@@ -317,6 +318,7 @@ function showWin() {
 
 function showFail() {
   state.status = 'failed';
+  emit('over');
   state.selectedId = null;
   state.cutMode = false;
   state.preview = null;
