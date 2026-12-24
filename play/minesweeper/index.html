@@ -260,6 +260,7 @@
 <button class="diff-btn active" id="d-easy" onclick="setDiff('easy')">Easy 9×9</button>
 <button class="diff-btn" id="d-med" onclick="setDiff('medium')">Medium 16×9</button>
 <button class="diff-btn" id="d-hard" onclick="setDiff('hard')">Hard 16×16</button>
+<button class="diff-btn" id="d-large" onclick="setDiff('large')">Large 30×16</button>
 </div>
 <div class="score-row">
 <div class="stat">
@@ -318,6 +319,8 @@
 <p>
     A number shows how many mines are among the 8 squares surrounding it. Use this to deduce which squares are safe.
   </p>
+<h4>Is there a large Minesweeper board?</h4>
+<p>Yes — choose Large 30×16, which has 99 mines. On narrower screens the board scrolls sideways; the rules and flag controls are the same as on the smaller boards.</p>
 </div>
 </details>
 </div>
@@ -326,6 +329,7 @@
     easy: { cols: 9, rows: 9, mines: 10 },
     medium: { cols: 16, rows: 9, mines: 25 },
     hard: { cols: 16, rows: 16, mines: 40 },
+    large: { cols: 30, rows: 16, mines: 99 },
   };
   let diff = "easy",
     cols,
