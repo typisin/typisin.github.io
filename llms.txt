@@ -11,6 +11,7 @@
 - [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle, block puzzle torture
 - [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
 - [Blog](https://tappzo.com/blog/): guides and lists
+- [Cribbage Scorer](https://tappzo.com/tools/cribbage-scorer/): free hand and crib score calculator with a full breakdown
 - [About](https://tappzo.com/about/): how the hub works and open-source attribution
 - [Privacy Policy](https://tappzo.com/privacy-policy/)
 - [Terms of Use](https://tappzo.com/terms/)
@@ -21,6 +22,19 @@
 - [Prompt Guess](https://tappzo.com/games/prompt-guess/)
 - [AI Trivia](https://tappzo.com/games/ai-trivia/)
 - [AI Word](https://tappzo.com/games/ai-word/)
+
+## Guides
+- [Cribbage Rules](https://tappzo.com/blog/cribbage-rules/): how to play cribbage for 2-4 players
+- [Cribbage Score Chart](https://tappzo.com/blog/cribbage-scoring-chart/): scoring cheat sheet and printable score sheet
+- [Hearts Rules](https://tappzo.com/blog/hearts-rules/): how to play hearts for 3-4 players
+- [Minesweeper Rules](https://tappzo.com/blog/minesweeper-rules/): numbers, patterns and winning tips
+- [Solo Card Games](https://tappzo.com/blog/solo-card-games/): card games to play alone
+- [Best Free Card Games](https://tappzo.com/blog/best-free-card-games/): card games online with no download
+- [Best Tower Defense Browser Games](https://tappzo.com/blog/best-tower-defense-browser-games/)
+- [Best Two-Player Browser Games](https://tappzo.com/blog/best-two-player-browser-games/)
+- [Best AI Browser Games](https://tappzo.com/blog/best-ai-browser-games/)
+- [How to Play AI or Human](https://tappzo.com/blog/how-to-play-ai-or-human/)
+- [Browser Games Without Downloads](https://tappzo.com/blog/browser-games-without-download/)
 
 ## Notes
 - The 12 card, puzzle and two-player games are MIT-licensed Mini Games, self-hosted with attribution.

@@ -3,7 +3,7 @@
 
 export const SUITS = ['C', 'D', 'S', 'H'];
 export const SUIT_NAMES = { C: 'Clubs', D: 'Diamonds', S: 'Spades', H: 'Hearts' };
-export const RANK_NAMES = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+export const RANK_NAMES = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K' };
 export const PLAYER_NAMES = ['You', 'Computer'];
 
 export function cardId(card) {
@@ -26,7 +26,7 @@ export function cardValue(card) {
 export function createDeck() {
   const deck = [];
   for (const suit of SUITS) {
-    for (let rank = 2; rank <= 14; rank += 1) deck.push({ suit, rank });
+    for (let rank = 1; rank <= 13; rank += 1) deck.push({ suit, rank });
   }
   return deck;
 }
