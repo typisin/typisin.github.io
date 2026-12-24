@@ -24,6 +24,7 @@
 - [AI Word](https://tappzo.com/games/ai-word/)
 
 ## Guides
+- [Solitaire Rules](https://tappzo.com/blog/solitaire-rules/): how to play Klondike, turn one vs turn three, empty columns and winnable deals
 - [Cribbage Rules](https://tappzo.com/blog/cribbage-rules/): how to play cribbage for 2-4 players
 - [Cribbage Score Chart](https://tappzo.com/blog/cribbage-scoring-chart/): scoring cheat sheet and printable score sheet
 - [Hearts Rules](https://tappzo.com/blog/hearts-rules/): how to play hearts for 3-4 players
