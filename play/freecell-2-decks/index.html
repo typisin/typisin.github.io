@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreeCell 2 Decks — Tappzo</title>
+  <meta name="description" content="Play FreeCell 2 Decks in your browser: two decks, 104 cards, ten columns, eight free cells and eight foundations. No download, no sign-up.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:site_name" content="Tappzo">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FreeCell 2 Decks — Tappzo">
+  <meta property="og:description" content="Two-deck FreeCell with 104 cards, ten columns, eight free cells and eight foundations.">
+  <meta property="og:url" content="https://tappzo.com/play/freecell-2-decks/">
+  <meta property="og:image" content="https://tappzo.com/og-default.jpg">
+  <link rel="canonical" href="https://tappzo.com/play/freecell-2-decks/">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/play/_shared/main.css">
+  <style>
+    :root {
+      --fc-bg: #0b1222;
+      --fc-panel: rgba(13, 21, 38, 0.86);
+      --fc-line: rgba(255, 255, 255, 0.14);
+      --fc-text: #e8eefc;
+      --fc-muted: #9fb0cc;
+      --fc-accent: #34d399;
+      --fc-accent-2: #86efac;
+      --fc-card-w: clamp(28px, 8.4vw, 62px);
+      --fc-card-h: calc(var(--fc-card-w) * 1.4);
+      --fc-overlap: clamp(11px, 2.1vw, 24px);
+      --fc-gap: clamp(2px, 0.5vw, 6px);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 520px at 80% -10%, rgba(52, 211, 153, 0.2), transparent 60%),
+        radial-gradient(700px 420px at 8% 110%, rgba(56, 189, 248, 0.12), transparent 55%),
+        var(--fc-bg);
+      color: var(--fc-text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    #fc2-app { min-height: 100vh; display: flex; flex-direction: column; }
+    [hidden] { display: none !important; }
+    .screen { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .start-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 28px 18px; }
+    .start-card {
+      width: min(640px, 100%);
+      padding: clamp(24px, 5vw, 42px);
+      border: 1px solid var(--fc-line);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), transparent 45%), rgba(12, 20, 36, 0.9);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
+      text-align: center;
+    }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--fc-accent-2);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .start-card h1 { margin: 0 0 12px; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1; letter-spacing: -0.04em; }
+    .start-card p { max-width: 48ch; margin: 0 auto 18px; color: var(--fc-muted); font-size: 1rem; line-height: 1.6; }
+    .start-rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+    .start-rules li {
+      padding: 7px 11px;
+      border: 1px solid var(--fc-line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #d4def2;
+      font-size: 0.82rem;
+    }
+    .start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #34d399, #059669);
+      color: #04231a;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      appearance: none;
+      box-shadow: 0 10px 24px rgba(5, 150, 105, 0.34);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; filter: none; transform: none; box-shadow: none; }
+    .btn-ghost {
+      min-height: 38px;
+      padding: 8px 14px;
+      border: 1px solid var(--fc-line);
+      background: rgba(255, 255, 255, 0.05);
+      color: #dce6f8;
+      box-shadow: none;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+    .start-note { margin: 14px 0 0 !important; font-size: 0.78rem !important; color: #7f91ae !important; }
+
+    .game-screen { min-height: 100vh; display: flex; flex-direction: column; }
+    .game-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 10px clamp(8px, 2.2vw, 20px);
+      border-bottom: 1px solid var(--fc-line);
+      background: rgba(7, 12, 24, 0.82);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-suit { color: var(--fc-accent); font-size: 1.15rem; }
+    .stats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .stat {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid var(--fc-line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fc-muted);
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .stat b { color: #fff; font-size: 0.84rem; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .table-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 10px clamp(6px, 1.8vw, 18px) 18px;
+    }
+    .message { min-height: 20px; text-align: center; color: #c7d2e7; font-size: 0.84rem; line-height: 1.4; }
+    .top-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .slot-group { display: grid; grid-template-columns: repeat(8, var(--fc-card-w)); gap: var(--fc-gap); }
+    .slot-group-label { grid-column: 1 / -1; color: var(--fc-muted); font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; }
+    .slot {
+      width: var(--fc-card-w);
+      height: var(--fc-card-h);
+      padding: 0;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.16);
+      color: rgba(255, 255, 255, 0.26);
+      font-size: clamp(0.9rem, 2vw, 1.4rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      appearance: none;
+    }
+    .slot.occupied { border-style: solid; border-color: transparent; background: none; }
+    .slot.target { outline: 2px solid var(--fc-accent); outline-offset: 1px; }
+    .tableau { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--fc-gap); align-items: start; }
+    .fc-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: calc(var(--fc-card-h) + var(--fc-overlap) * 2);
+      padding-bottom: 6px;
+      border-radius: 8px;
+    }
+    .fc-col.target { outline: 2px dashed var(--fc-accent); outline-offset: 2px; }
+    .fc-empty {
+      width: var(--fc-card-w);
+      height: var(--fc-card-h);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.12);
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: var(--fc-card-w);
+      height: var(--fc-card-h);
+      padding: 3px 4px;
+      border: 1px solid rgba(15, 23, 42, 0.28);
+      border-radius: 6px;
+      background: linear-gradient(160deg, #ffffff, #e9eef8);
+      color: #172033;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+      font-family: "Georgia", "Times New Roman", serif;
+      line-height: 1;
+      user-select: none;
+      appearance: none;
+      text-align: left;
+      cursor: pointer;
+      flex: 0 0 auto;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .card.red { color: #c0122f; }
+    .card .top { display: flex; align-items: center; gap: 1px; font-weight: 700; }
+    .card .rank { font-size: clamp(0.6rem, 1.15vw, 0.92rem); }
+    .card .suit { font-size: clamp(0.66rem, 1.25vw, 1rem); }
+    .card .big-suit { margin: auto; font-size: clamp(0.9rem, 1.9vw, 1.5rem); opacity: 0.9; }
+    .fc-col .card + .card { margin-top: calc(var(--fc-overlap) * -1); }
+    .card:hover, .card:focus-visible { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
+    .card:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+    .card.selected { outline: 2px solid var(--fc-accent-2); outline-offset: 1px; transform: translateY(-2px); }
+    .card.hint-source { outline: 2px solid #ffd166; outline-offset: 1px; }
+    .slot.occupied .card { width: 100%; height: 100%; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 9, 18, 0.72);
+    }
+    .overlay-card {
+      width: min(460px, 100%);
+      padding: 26px 22px;
+      border: 1px solid var(--fc-line);
+      border-radius: 18px;
+      background: var(--fc-panel);
+      text-align: center;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+    }
+    .overlay-card h2 { margin: 0 0 8px; font-size: 1.6rem; }
+    .overlay-card p { margin: 0 0 16px; color: var(--fc-muted); font-size: 0.92rem; }
+    @media (max-width: 720px) {
+      .game-header { padding: 8px 8px; }
+      .brand { font-size: 0.92rem; }
+      .stat { padding: 4px 7px; font-size: 0.64rem; }
+      .stat b { font-size: 0.76rem; }
+      .header-actions .btn-ghost { min-height: 34px; padding: 6px 10px; font-size: 0.76rem; }
+      .table-area { padding: 8px 6px 14px; gap: 8px; }
+      .top-row { justify-content: center; }
+      .slot-group-label { display: none; }
+      .message { font-size: 0.78rem; }
+    }
+    @media (max-width: 420px) {
+      .start-wrap { padding: 16px 10px; }
+      .start-card { padding: 22px 16px; border-radius: 16px; }
+      .start-card p { font-size: 0.9rem; }
+      .start-rules li { font-size: 0.72rem; padding: 6px 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="fc2-app">
+    <section id="start-screen" class="screen">
+      <div class="start-wrap">
+        <div class="start-card">
+          <p class="eyebrow">Tappzo · Two-deck patience</p>
+          <h1>FreeCell 2 Decks</h1>
+          <p>Two decks, 104 cards and ten columns. Park cards in eight free cells, build columns down in alternating colours and send every card home to the eight foundations.</p>
+          <ul class="start-rules" aria-label="Quick rules">
+            <li>104 cards</li>
+            <li>10 columns</li>
+            <li>8 free cells</li>
+            <li>8 foundations</li>
+          </ul>
+          <div class="start-actions">
+            <button id="start-button" class="btn" type="button">Play Game</button>
+            <button id="continue-button" class="btn btn-ghost" type="button" hidden>Continue saved game</button>
+          </div>
+          <p class="start-note">Single-player. No download. No sign-up. Progress stays in this browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="game-screen" hidden>
+      <header class="game-header">
+        <div class="brand"><span class="brand-suit" aria-hidden="true">♠</span> FreeCell 2 Decks</div>
+        <div class="stats" aria-label="Game status">
+          <span class="stat"><span>Moves</span><b id="stat-moves">0</b></span>
+          <span class="stat"><span>Home</span><b id="stat-home">0</b><span>/ 104</span></span>
+          <span class="stat"><span>Free cells</span><b id="stat-cells">8</b></span>
+        </div>
+        <div class="header-actions">
+          <button id="undo-button" class="btn btn-ghost" type="button">Undo</button>
+          <button id="hint-button" class="btn btn-ghost" type="button">Hint</button>
+          <button id="new-game" class="btn btn-ghost" type="button">New game</button>
+        </div>
+      </header>
+      <main class="table-area">
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <div class="top-row">
+          <div class="slot-group" id="cells" role="group" aria-label="Free cells"></div>
+          <div class="slot-group" id="foundations" role="group" aria-label="Foundations"></div>
+        </div>
+        <div class="tableau" id="tableau" role="group" aria-label="Tableau"></div>
+      </main>
+      <div id="win-overlay" class="overlay" hidden>
+        <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+          <h2 id="win-title">You win!</h2>
+          <p id="win-text">All 104 cards are home.</p>
+          <button id="play-again" class="btn" type="button">Play again</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="./freecell-2-decks-ui.js"></script>
+</body>
+</html>

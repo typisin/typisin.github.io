@@ -5,7 +5,7 @@
 ## Main pages
 - [Home](https://tappzo.com/): browser games hub
 - [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games
-- [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, blackjack, checkers, connect four, reversi, hearts, cribbage
+- [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, freecell 2 decks, blackjack, checkers, connect four, reversi, hearts, cribbage
 - [Platformer Games](https://tappzo.com/categories/platformer/): vertical platformer and sky jump
 - [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
 - [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle, block puzzle torture
