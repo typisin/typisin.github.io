@@ -93,10 +93,7 @@ export function scoreCards(cards, starter, isCrib = false) {
     }
   }
 
-  let nobs = 0;
-  if (!isCrib) {
-    if (cards.some((card) => card.rank === 11 && card.suit === starter.suit)) nobs = 1;
-  }
+  const nobs = cards.some((card) => card.rank === 11 && card.suit === starter.suit) ? 1 : 0;
 
   return { fifteens, pairs, runs, flush, nobs, total: fifteens + pairs + runs + flush + nobs };
 }
