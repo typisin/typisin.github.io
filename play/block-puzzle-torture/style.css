@@ -384,3 +384,74 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* The parent reserves one viewport for the puzzle. Keep the controls within it. */
+.app {
+  height: 100dvh; min-height: 360px; padding: 10px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 9px;
+}
+.hud { flex-wrap: nowrap; padding: 6px 9px; gap: 6px; border-radius: 14px }
+.hud-stats { flex: 1; flex-wrap: nowrap; gap: 4px }
+.brand { flex: 0 1 auto }
+.brand-copy { display: none }
+.hud .btn { padding: 6px 10px; min-height: 34px }
+.hud-actions {
+  position: relative; z-index: 1; grid-row: 3; margin: 0; flex-wrap: nowrap;
+  padding: 6px; background: var(--panel-strong); border-radius: 15px; gap: 5px;
+}
+.hud-actions .btn { flex: 1; min-height: 44px; background-color: #183332 }
+.hud-actions #hintBtn { color: var(--amber) }
+.hud-actions #cutBtn[aria-pressed=true] { background: var(--amber); color: #201207 }
+.arena {
+  margin: 0; grid-row: 2; align-items: stretch; min-height: 0;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 9px;
+}
+.board-panel, .tray-panel { min-height: 0; padding: 10px; min-width: 0 }
+.board-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+.board-wrap { container-type: size; min-height: 0; min-width: 0 }
+.board { width: min(100cqw, calc(100cqh * var(--cols) / var(--rows))); padding: 6px; border-width: 4px; gap: 4px }
+.panel-head, .tray-head { margin: 0 0 6px; flex-direction: row; align-items: center }
+.panel-title { font-size: 16px }
+.panel-eyebrow { display: none }
+.hint { margin: 6px 0 0; min-height: 30px; font-size: 12px; line-height: 1.25 }
+.tray-wrap { min-height: 0; flex: 1; overflow: auto; touch-action: pan-y }
+.tray { height: 100%; min-height: 0; padding: 4px; gap: 5px; justify-content: center; align-content: safe center; align-items: center }
+.piece { padding: 2px }
+.tray-cell.trim { background: #ffbb35; border-radius: 6px; outline: 2px solid var(--amber) }
+.bin { margin: 5px 0 0; padding: 4px 10px }
+.bin svg { width: 20px; height: 20px; flex-basis: 20px }
+.bin-copy { flex-direction: row; align-items: center; gap: 8px }
+.overlay-card { margin: auto }
+#levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px auto }
+#levels .btn { color: var(--amber); padding-inline: 3px }
+@media(max-width: 700px) {
+  .brand, kbd, .hud-stats .round { display: none }
+  .hud { gap: 3px; padding: 4px }
+  .hud .btn { padding: 4px 6px; font-size: 11px }
+  .stat, .mode-badge { font-size: 10px; padding: 4px; gap: 2px; letter-spacing: 0 }
+  .stat b { font-size: 12px }
+  .app { padding: 5px; gap: 5px }
+  .hud-actions { padding: 3px; gap: 3px }
+  .hud-actions .btn { padding: 5px 2px; font-size: 11px; min-height: 40px }
+  .board-panel, .tray-panel { padding: 6px }
+  .panel-title { font-size: 14px }
+  .tray-head { display: none }
+  .hint { min-height: 16px; font-size: 11px }
+  .arena { gap: 5px }
+}
+@media(max-width: 620px) and (orientation: portrait) {
+  .arena { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr) }
+}
+@media(max-width: 340px) {
+  .mode-badge { display: none }
+}
+@media(max-height: 480px) {
+  .panel-head, .tray-head, .brand, .round { display: none }
+  .overlay-card { padding: 12px }
+  .overlay h2 { font-size: 26px }
+}
+
+.piece.starter, .board-cell.starter {
+  background: rgba(98, 235, 175, .13);
+  box-shadow: inset 0 0 0 2px var(--mint), 0 0 10px rgba(101, 246, 183, .16);
+}

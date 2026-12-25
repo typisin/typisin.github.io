@@ -192,11 +192,11 @@ function attachExtras(tiling, width, height, count, rng) {
  * extra cubes are removed. They are also used by the Node tests; the UI never
  * renders or displays the solution.
  */
-export function generateLevel(level = 1, mode = 'torture') {
+export function generateLevel(level = 1, mode = 'torture', seed = 0) {
   const normalizedLevel = ((Math.max(1, Math.floor(level)) - 1) % LEVEL_COUNT) + 1;
   const friendly = mode === 'friendly';
   const [width, height] = SIZES[normalizedLevel - 1];
-  const rng = createRng((normalizedLevel * 7919 + (friendly ? 17 : 113)) >>> 0);
+  const rng = createRng((normalizedLevel * 7919 + seed + (friendly ? 17 : 113)) >>> 0);
   const tiling = tileBoard(width, height, rng, friendly);
   const extraTotal = friendly ? 0 : Math.min(1 + Math.floor((normalizedLevel - 1) / 2), 5);
   const extras = attachExtras(tiling, width, height, extraTotal, rng);
@@ -226,4 +226,29 @@ export function generateLevel(level = 1, mode = 'torture') {
     pieces,
     extraTotal,
   };
+}
+
+// Count by area, independent of the order of cuts, discards or placements.
+export function spareCells(board, pieces) {
+  return pieces.reduce((n, piece) => n + piece.cells.length, 0) -
+    board.flat().filter(cell => cell === null).length;
+}
+
+// Follow the guaranteed tiling, even after rotation. At most two extra cells
+// per block, so checking possible trims is bounded.
+export function suggestedMove(cells, goal) {
+  if (cells.length < goal.length) return null;
+  if (cells.length === goal.length) {
+    let shape = normalizeCells(cells);
+    for (let turns = 0; turns < 4; turns++) {
+      if (shape.every((p, i) => p.x === goal[i].x && p.y === goal[i].y)) return { turns };
+      shape = rotateCells(shape);
+    }
+    return null;
+  }
+  for (const cell of cells) {
+    const next = cutCell(cells, cell.x, cell.y);
+    if (next && suggestedMove(next, goal)) return { cut: cell };
+  }
+  return null;
 }

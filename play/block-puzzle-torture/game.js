@@ -1,5 +1,5 @@
 import {
-  COLORS,
+  spareCells, suggestedMove,
   LEVEL_COUNT,
   generateLevel,
   canPlace,
@@ -7,7 +7,7 @@ import {
   boardFull,
   rotateCells,
   cutCell,
-} from './puzzle-core.js';
+} from './puzzle-core.js?v=2';
 
 const $ = (selector) => document.querySelector(selector);
 const colorSrc = (color) => `assets/block-${color}.webp`;
@@ -45,6 +45,9 @@ const state = {
   board: [],
   pieces: [],
   score: 0,
+  placed: [],
+  seed: 0,
+  hints: 0,
   cuts: 0,
   levelStartScore: 0,
   levelStartCuts: 0,
@@ -66,9 +69,104 @@ function getPiece(id) {
   return state.pieces.find((piece) => piece.id === id) || null;
 }
 
+const undo = [];
+const saveKey = 'tappzo:block-puzzle:v1';
+const levels = $('#levels');
+const spare = () => spareCells(state.board, state.pieces);
+const mode = () => state.seed ? 'daily' : state.mode;
+let firstPlacement = true;
+
 function emit(action, extra = {}) {
-  document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action, ...extra } }));
+  document.dispatchEvent(new CustomEvent('tappzo:round', {
+    detail: { action, mode: mode(), level: state.level, ...extra },
+  }));
 }
+
+function snapshot() {
+  const { board, pieces, placed, cuts, score } = state;
+  return JSON.stringify({ board, pieces, placed, cuts, score });
+}
+
+function checkpoint() {
+  undo.push(snapshot());
+  if (undo.length > 40) undo.shift();
+}
+
+function restore(data) {
+  const { board, pieces, placed, cuts, score } = JSON.parse(data);
+  if (!Array.isArray(placed) || !Array.isArray(pieces) || !Number.isFinite(score) ||
+      !Number.isInteger(cuts) || board.length !== state.levelData.height ||
+      board.some(row => row.length !== state.levelData.width) || spareCells(board, pieces) < 0) {
+    throw new Error('Invalid puzzle save');
+  }
+  Object.assign(state, { board, pieces, placed, cuts, score, selectedId: null, cutMode: false });
+  state.justPlaced.clear();
+}
+
+function save() {
+  if (state.status !== 'playing' || state.seed) return;
+  const { mode, level, levelStartScore, levelStartCuts, hints } = state;
+  try {
+    localStorage.setItem(saveKey, JSON.stringify({
+      mode, level, levelStartScore, levelStartCuts, hints, current: snapshot(), undo: undo.slice(-8),
+    }));
+  } catch { /* Play remains available without storage. */ }
+}
+
+function launch(choice) {
+  let saved;
+  if (choice === 'continue') {
+    try {
+      saved = JSON.parse(localStorage.getItem(saveKey));
+      if (!['friendly', 'torture'].includes(saved.mode) || !Number.isInteger(saved.level)
+          || saved.level < 1 || saved.level > LEVEL_COUNT) throw Error();
+      if (![saved.levelStartScore, saved.levelStartCuts].every(Number.isInteger)) throw Error();
+      choice = saved.mode;
+    } catch {
+      toast('Save unavailable. Choose a mode to play.');
+      return;
+    }
+  }
+  state.seed = choice === 'daily' ? Number(new Date().toISOString().slice(0, 10).replaceAll('-', '')) : 0;
+  state.mode = choice === 'friendly' ? 'friendly' : 'torture';
+  startRun(saved?.level || (state.seed ? 5 : 1), saved);
+}
+
+let audio;
+function chime(hz) {
+  if (!audio || $('#sound').ariaPressed !== 'true') return;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.frequency.value = hz;
+  gain.gain.setValueAtTime(.06, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .16);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + .16);
+}
+
+function fitTray() {
+  if (!trayEl.clientWidth || !state.pieces.length) return;
+  // Pack the current shapes without forcing a scroll during a touch drag.
+  for (let size = 40; size >= 14; size--) {
+    let width = 0, height = 0, line = 0;
+    for (const { cells } of state.pieces) {
+      const w = (Math.max(...cells.map(c => c.x)) + 1) * size + 6;
+      const h = (Math.max(...cells.map(c => c.y)) + 1) * size + 6;
+      if (width + w > trayEl.clientWidth - 8) {
+        height += line + 5;
+        width = line = 0;
+      }
+      width += w + 5;
+      line = Math.max(line, h);
+    }
+    if (height + line <= trayEl.clientHeight - 8 || size === 14) {
+      document.documentElement.style.setProperty('--cell', size + 'px');
+      break;
+    }
+  }
+}
+new ResizeObserver(fitTray).observe(trayEl);
 
 function toast(message) {
   window.clearTimeout(toastTimer);
@@ -87,25 +185,24 @@ function updateHud() {
   levelEl.textContent = String(state.level);
   levelTotalEl.textContent = String(LEVEL_COUNT);
   scoreEl.textContent = String(state.score);
-  cutsEl.textContent = String(state.cuts);
-  modeBadge.textContent = state.mode === 'friendly' ? 'Friendly' : 'Torture';
-  modeBadge.setAttribute('aria-label', `${modeBadge.textContent} mode`);
-  rotateBtn.disabled = state.status !== 'playing' || !state.selectedId;
-  cutBtn.disabled = state.status !== 'playing';
+  const friendly = state.mode === 'friendly';
+  const playing = state.status === 'playing';
+  const left = spare();
+  cutsEl.textContent = left;
+  modeBadge.textContent = state.seed ? 'Daily' : friendly ? 'Friendly' : 'Torture';
+  levelEl.parentElement.hidden = !!state.seed;
+  $('#budget').hidden = cutBtn.hidden = friendly;
+  bin.hidden = friendly || !left;
+  if (friendly || !left) state.cutMode = false;
+  rotateBtn.disabled = !playing || !state.selectedId;
+  cutBtn.disabled = !playing || friendly || !left;
   cutBtn.setAttribute('aria-pressed', String(state.cutMode));
-  resetBtn.disabled = state.status !== 'playing';
-  boardNote.textContent = state.mode === 'friendly'
-    ? 'Every block fits exactly in Friendly mode — no cutting needed.'
-    : 'Drag a block onto the tray. Extra cubes have to be cut off first.';
-  if (state.status !== 'playing') {
-    hint.textContent = '';
-  } else if (state.cutMode) {
-    hint.textContent = 'Scissors on: tap a cube on a tray block to cut it away. Tap Scissors again to stop cutting.';
-  } else if (state.selectedId) {
-    hint.textContent = 'Block selected. Drag it onto the tray, or use Rotate and Scissors.';
-  } else {
-    hint.textContent = 'Drag a block from the tray onto the board. Tap a block to select it, then rotate or cut.';
-  }
+  $('#undoBtn').disabled = !playing || !undo.length;
+  $('#hintBtn').disabled = resetBtn.disabled = $('#menu').disabled = !playing;
+  boardNote.textContent = friendly ? 'Use every cube' : left ? 'Trim ' + left + ' spare' : 'All trimmed';
+  hint.textContent = state.cutMode ? 'Tap one outer cube to trim it.' :
+    state.selectedId ? 'Tap an empty square to place, or rotate.' :
+    state.placed.length ? 'Tap a placed block to pick it back up.' : 'Drag a block here, or tap a block then a square.';
 }
 
 function applyPreview() {
@@ -121,6 +218,7 @@ function applyPreview() {
 function renderBoard() {
   const width = state.levelData.width;
   const height = state.levelData.height;
+  boardEl.style.setProperty('--rows', String(height));
   boardEl.style.setProperty('--cols', String(width));
   boardEl.setAttribute('aria-label', `${width} by ${height} puzzle tray`);
   boardEl.replaceChildren();
@@ -195,6 +293,18 @@ function render() {
   updateHud();
   renderBoard();
   renderTray();
+  fitTray();
+  save();
+  if (state.level === 1 && state.status === 'playing' && !state.hints &&
+      !state.cutMode && !state.placed.length && !undo.length && !state.cuts) {
+    const starter = state.pieces.find(piece => !piece.extraCount && piece.cells.length > 1);
+    if (starter && (!state.selectedId || state.selectedId === starter.id)) {
+      const { solutionOrigin: pos, cells } = starter;
+      trayEl.querySelector(`[data-piece-id="${starter.id}"]`).classList.add('starter');
+      for (const c of cells) boardEl.querySelector(`[data-x="${pos.x + c.x}"][data-y="${pos.y + c.y}"]`).classList.add('starter');
+      hint.textContent = 'Try the mint outline first. Drag or tap to place.';
+    }
+  }
 }
 
 function setPreview(preview) {
@@ -224,24 +334,30 @@ function showStart() {
   overlaySecondary.hidden = true;
   overlaySecondary.onclick = null;
   overlayPrimary.textContent = 'Start puzzle';
-  overlayPrimary.onclick = startRun;
+  overlayPrimary.onclick = () => launch(state.mode);
   syncModeButtons();
   render();
 }
 
-function startRun() {
-  state.level = 1;
-  state.score = 0;
-  state.cuts = 0;
+function startRun(level = 1, saved = null) {
+  levels.hidden = true;
+  state.score = saved?.levelStartScore ?? 0;
+  state.cuts = saved?.levelStartCuts ?? 0;
+  firstPlacement = true;
+  startLevel(level, saved);
   emit('start');
-  startLevel(1);
+  emit('mode_select');
 }
 
-function startLevel(level) {
+function startLevel(level, saved = null) {
+  cleanupDrag();
+  undo.length = 0;
   state.level = clamp(level, 1, LEVEL_COUNT);
-  state.levelData = generateLevel(state.level, state.mode);
+  state.levelData = generateLevel(state.level, state.mode, state.seed);
   state.board = emptyBoard(state.levelData.width, state.levelData.height);
   state.pieces = state.levelData.pieces;
+  state.placed = [];
+  state.hints = 0;
   state.selectedId = null;
   state.cutMode = false;
   state.status = 'playing';
@@ -249,32 +365,43 @@ function startLevel(level) {
   state.justPlaced.clear();
   state.levelStartScore = state.score;
   state.levelStartCuts = state.cuts;
+  if (saved?.current) {
+    try {
+      restore(saved.current);
+      undo.push(...saved.undo);
+      state.hints = saved.hints;
+      render();
+    } catch {
+      toast('Could not restore that board. Restarting the level.');
+      return startLevel(level);
+    }
+  }
   hideOverlay();
   render();
 }
 
 function resetLevel() {
-  if (state.status === 'ready') return;
-  const wasFailed = state.status === 'failed';
-  state.status = 'playing';
+  if (state.status !== 'playing' && state.status !== 'won') return;
+  if (state.status === 'won') emit('resume');
+  emit('level_reset');
   state.score = state.levelStartScore;
   state.cuts = state.levelStartCuts;
-  state.selectedId = null;
-  state.cutMode = false;
-  state.preview = null;
   startLevel(state.level);
-  if (wasFailed) emit('start');
   toast('Tray reset.');
 }
 
 function nextLevel() {
-  if (state.level >= LEVEL_COUNT) {
-    state.score = 0;
-    state.cuts = 0;
-    startRun();
-    return;
-  }
   startLevel(state.level + 1);
+  emit('resume');
+}
+
+function progressKey() {
+  return 'tappzo:bpt:stars:' + mode() + (state.seed || '');
+}
+
+function stars(level) {
+  try { return Math.min(3, Math.max(0, Number(localStorage.getItem(progressKey() + ':' + level)))) || 0; }
+  catch { return 0; }
 }
 
 function showWin() {
@@ -285,29 +412,35 @@ function showWin() {
   state.preview = null;
   render();
   emit('level', { level: state.level, completed: 1 });
-  const final = state.level >= LEVEL_COUNT;
+  const final = Boolean(state.seed) || state.level >= LEVEL_COUNT;
+  const rating = Math.max(1, 3 - state.hints);
+  chime(880);
+  try {
+    localStorage.setItem(progressKey() + ':' + state.level, String(Math.max(stars(state.level), rating)));
+    if (!state.seed) {
+      if (final) localStorage.removeItem(saveKey);
+      else localStorage.setItem(saveKey, JSON.stringify({
+        mode: state.mode, level: state.level + 1, levelStartScore: state.score, levelStartCuts: state.cuts,
+      }));
+    }
+  } catch { /* Storage may be disabled. */ }
   if (final) emit('complete');
+  else emit('pause');
   overlay.hidden = false;
   overlay.className = 'overlay';
-  overlayKicker.textContent = final ? 'All clear' : 'Tray complete';
-  overlayTitle.textContent = final ? 'Every tray is packed.' : `Level ${state.level} cleared!`;
-  overlayText.textContent = final
-    ? 'All eight trays are full. Play the run again, or switch between Torture and Friendly mode.'
-    : 'The wooden tray is full. Keep going — the next tray gets a little bigger.';
-  overlayStats.innerHTML = `<span class="stat">Score <b>${state.score}</b></span><span class="stat">Cuts <b>${state.cuts}</b></span><span class="stat">Level <b>${state.level}</b>/${LEVEL_COUNT}</span>`;
+  overlayKicker.textContent = '★'.repeat(rating) + '☆'.repeat(3 - rating);
+  overlayTitle.textContent = state.seed ? 'Daily puzzle cleared!' : final ? 'Final tray packed!' : `Level ${state.level} cleared!`;
+  overlayText.textContent = 'Clear a tray without hints for three stars.';
+  overlayStats.textContent = `Score ${state.score} · Cuts ${state.cuts}`;
   overlayStats.hidden = false;
   modePicker.hidden = true;
   fineprint.hidden = true;
   overlaySecondary.hidden = false;
   if (final) {
     overlayPrimary.textContent = 'Play again';
-    overlayPrimary.onclick = () => {
-      state.score = 0;
-      state.cuts = 0;
-      startRun();
-    };
+    overlayPrimary.onclick = () => startRun(state.seed ? state.level : 1);
     overlaySecondary.textContent = 'Change mode';
-    overlaySecondary.onclick = showStart;
+    overlaySecondary.onclick = () => { state.seed = 0; showStart(); };
   } else {
     overlayPrimary.textContent = 'Next level';
     overlayPrimary.onclick = nextLevel;
@@ -316,43 +449,12 @@ function showWin() {
   }
 }
 
-function showFail() {
-  state.status = 'failed';
-  emit('over');
-  state.selectedId = null;
-  state.cutMode = false;
-  state.preview = null;
-  render();
-  overlay.hidden = false;
-  overlay.className = 'overlay';
-  overlayKicker.textContent = 'Tray incomplete';
-  overlayTitle.textContent = 'The tray has gaps.';
-  overlayText.textContent = 'No blocks are left, but some cells are still empty. Reset the tray and try a different placement.';
-  overlayStats.innerHTML = `<span class="stat">Score <b>${state.score}</b></span><span class="stat">Cuts <b>${state.cuts}</b></span><span class="stat">Level <b>${state.level}</b>/${LEVEL_COUNT}</span>`;
-  overlayStats.hidden = false;
-  modePicker.hidden = true;
-  fineprint.hidden = true;
-  overlayPrimary.textContent = 'Retry level';
-  overlayPrimary.onclick = resetLevel;
-  overlaySecondary.hidden = false;
-  overlaySecondary.textContent = 'Back to start';
-  overlaySecondary.onclick = showStart;
-}
-
-function checkEnd() {
-  if (boardFull(state.board)) {
-    state.score += 100;
-    showWin();
-    return true;
-  }
-  if (!state.pieces.length) {
-    showFail();
-    return true;
-  }
-  return false;
-}
-
 function placePiece(piece, originX, originY) {
+  checkpoint();
+  state.placed.push({ piece, originX, originY });
+  if (firstPlacement) emit('first_block_placed');
+  firstPlacement = false;
+  chime(510);
   placeCells(state.board, piece.cells, originX, originY, piece.color);
   state.score += piece.cells.length * 10;
   for (const cell of piece.cells) {
@@ -361,45 +463,54 @@ function placePiece(piece, originX, originY) {
   state.pieces = state.pieces.filter((item) => item.id !== piece.id);
   state.selectedId = null;
   state.preview = null;
+  if (boardFull(state.board)) {
+    state.score += 100;
+    showWin();
+    return;
+  }
   render();
   window.setTimeout(() => {
     state.justPlaced.clear();
     boardEl.querySelectorAll('.board-cell.just-placed').forEach((cell) => cell.classList.remove('just-placed'));
   }, 260);
-  checkEnd();
 }
 
 function discardPiece(piece) {
+  if (piece.cells.length > spare()) {
+    toast('You need those cubes to finish the tray.');
+    render();
+    return;
+  }
+  checkpoint();
   state.pieces = state.pieces.filter((item) => item.id !== piece.id);
   state.selectedId = null;
   state.preview = null;
   render();
   toast('Block sent to the bin.');
-  checkEnd();
 }
 
 function rotateSelected() {
-  if (state.status !== 'playing') return;
+  if (state.status !== 'playing' || drag) return;
   if (!state.selectedId) {
     toast('Tap a block to select it first.');
     return;
   }
   const piece = getPiece(state.selectedId);
   if (!piece) return;
+  checkpoint();
   piece.cells = rotateCells(piece.cells);
   render();
 }
 
 function toggleCutMode(force) {
-  if (state.status !== 'playing') return;
+  if (cutBtn.disabled || drag) return;
   state.cutMode = typeof force === 'boolean' ? force : !state.cutMode;
   state.preview = null;
-  updateHud();
-  renderTray();
+  render();
 }
 
 function cutFromTray(target) {
-  if (state.status !== 'playing' || !state.cutMode) return;
+  if (state.status !== 'playing' || !state.cutMode || !spare()) return;
   const piece = getPiece(target.dataset.pieceId);
   if (!piece) return;
   const x = Number(target.dataset.x);
@@ -409,6 +520,10 @@ function cutFromTray(target) {
     toast('That cut would split the block. Try a cube on the edge.');
     return;
   }
+  checkpoint();
+  state.cutMode = false;
+  emit('block_cut');
+  chime(330);
   piece.cells = next;
   state.cuts += 1;
   state.selectedId = piece.id;
@@ -418,16 +533,24 @@ function cutFromTray(target) {
 function moveGhost(event) {
   if (!drag || !drag.ghost) return;
   drag.ghost.style.left = `${event.clientX - drag.grabX}px`;
-  drag.ghost.style.top = `${event.clientY - drag.grabY}px`;
+  drag.ghost.style.top = `${event.clientY - drag.grabY - (event.pointerType === 'touch' ? 42 : 0)}px`;
 }
 
 function updateDropTarget(event) {
   if (!drag) return;
   const target = document.elementFromPoint(event.clientX, event.clientY);
-  const boardCell = target?.closest?.('.board-cell') ?? null;
+  const rect = boardEl.getBoundingClientRect();
+  const y = event.pointerType === 'touch' && event.clientY >= rect.top ? Math.max(rect.top, event.clientY - 42) : event.clientY;
+  let boardCell = document.elementFromPoint(event.clientX, y)?.closest('.board-cell');
+  if (!boardCell && event.clientX >= rect.left && event.clientX <= rect.right && y >= rect.top && y <= rect.bottom) {
+    // Snap across the narrow gutters between cells.
+    const xIndex = Math.floor((event.clientX - rect.left) * state.levelData.width / rect.width);
+    const yIndex = Math.floor((y - rect.top) * state.levelData.height / rect.height);
+    boardCell = boardEl.querySelector(`[data-x="${xIndex}"][data-y="${yIndex}"]`);
+  }
   const binTarget = target?.closest?.('.bin') ?? null;
   bin.classList.toggle('over', Boolean(binTarget));
-  if (boardCell) {
+  if (boardCell && !binTarget) {
     const piece = getPiece(drag.pieceId);
     if (!piece) return;
     const originX = Number(boardCell.dataset.x) - drag.x;
@@ -486,6 +609,7 @@ function onPointerMove(event) {
     state.selectedId = drag.pieceId;
     drag.pieceEl.classList.add('dragging-source');
     drag.pieceEl.classList.add('selected');
+    document.querySelectorAll('.starter').forEach(el => el.classList.remove('starter'));
     const ghost = drag.pieceEl.cloneNode(true);
     ghost.classList.remove('selected', 'dragging-source');
     ghost.classList.add('drag-ghost');
@@ -503,6 +627,7 @@ function onPointerMove(event) {
 
 function onPointerUp(event) {
   if (!drag || event.pointerId !== drag.pointerId) return;
+  if (event.type === 'pointercancel') { cleanupDrag(); render(); return; }
   const current = drag;
   if (!current.active) {
     cleanupDrag();
@@ -530,14 +655,15 @@ function onPointerUp(event) {
     return;
   }
   if (overBoard) {
-    toast('That block does not fit. Cut away extra cubes first.');
+    emit('invalid_drop');
+    toast('Try rotating or moving to an open space.');
   }
   state.selectedId = piece.id;
   render();
 }
 
 function onTrayPointerDown(event) {
-  if (state.status !== 'playing' || state.cutMode) return;
+  if (drag || state.status !== 'playing' || state.cutMode) return;
   const target = event.target.closest?.('.tray-cell');
   if (!target) return;
   const piece = getPiece(target.dataset.pieceId);
@@ -573,11 +699,140 @@ function onTrayPointerDown(event) {
 }
 
 function onTrayClick(event) {
-  if (state.status !== 'playing' || !state.cutMode) return;
+  if (state.status !== 'playing' || !state.cutMode || !spare()) return;
   const target = event.target.closest?.('.tray-cell');
   if (!target) return;
   cutFromTray(target);
 }
+
+document.addEventListener('tappzo:launch', event => {
+  if (state.status === 'ready') launch(event.detail);
+});
+
+$('#sound').onclick = () => {
+  const sound = $('#sound');
+  const on = sound.ariaPressed !== 'true';
+  if (on) {
+    if (!window.AudioContext) return toast('Audio unavailable.');
+    audio ??= new AudioContext();
+    audio.resume();
+  }
+  sound.ariaPressed = String(on);
+  sound.textContent = on ? 'Sound on' : 'Sound off';
+  chime(610);
+};
+
+$('#undoBtn').onclick = () => {
+  if (!undo.length || drag || state.status !== 'playing') return;
+  restore(undo.pop());
+  emit('undo_used');
+  render();
+};
+
+boardEl.addEventListener('click', event => {
+  if (state.status !== 'playing' || drag) return;
+  const cell = event.target.closest('.board-cell');
+  if (!cell) return;
+  const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
+  const placed = state.placed.find(({ piece, originX, originY }) =>
+    piece.cells.some(c => originX + c.x === x && originY + c.y === y));
+  if (placed) {
+    checkpoint();
+    const { piece, originX, originY } = placed;
+    for (const c of piece.cells) state.board[originY + c.y][originX + c.x] = null;
+    state.placed.splice(state.placed.indexOf(placed), 1);
+    state.pieces.push(piece);
+    state.selectedId = piece.id;
+    state.score -= piece.cells.length * 10;
+    state.cutMode = false;
+    render();
+    return;
+  }
+  const piece = getPiece(state.selectedId);
+  if (!piece) return toast('Select a block below first.');
+  const { solutionOrigin: pos } = piece;
+  const target = piece.cells.find(c => pos.x + c.x === x && pos.y + c.y === y);
+  const anchor = target && canPlace(state.board, piece.cells, pos.x, pos.y)
+    ? target : piece.cells.find(c => canPlace(state.board, piece.cells, x - c.x, y - c.y));
+  if (anchor) placePiece(piece, x - anchor.x, y - anchor.y);
+  else {
+    emit('invalid_drop');
+    toast('No space here. Try rotating the block.');
+  }
+});
+
+$('#hintBtn').onclick = () => {
+  if (drag) return;
+  const candidates = state.pieces.map(piece => {
+    const { solutionOrigin: pos, solutionShape: shape } = piece;
+    const move = suggestedMove(piece.cells, shape);
+    return { piece, pos, shape, move };
+  });
+  const available = candidates.filter(({ move, shape, pos }) => move && canPlace(state.board, shape, pos.x, pos.y));
+  const item = available.find(({piece}) => piece.id === state.selectedId) ?? available[0];
+  emit('hint_used');
+  state.hints++;
+  if (!item) {
+    hint.textContent = 'Try Undo or lift a placed block to open more space.';
+    save();
+    return;
+  }
+  const { piece, pos, shape, move } = item;
+  state.selectedId = piece.id;
+  state.cutMode = Boolean(move.cut && spare());
+  render();
+  if (move.cut) {
+    if (!spare()) {
+      hint.textContent = 'Undo a cut to recover the missing cube.';
+      return;
+    }
+    trayEl.querySelector(`[data-piece-id="${piece.id}"][data-x="${move.cut.x}"][data-y="${move.cut.y}"]`)?.classList.add('trim');
+    hint.textContent = 'Tap the gold cube to trim it. Scissors are on.';
+  } else {
+    for (const c of shape) boardEl.querySelector(`[data-x="${pos.x + c.x}"][data-y="${pos.y + c.y}"]`).classList.add('preview-extra');
+    hint.textContent = move.turns ? `Rotate ${move.turns}× to fit the gold outline.` : 'Drag the selected block to the gold outline.';
+  }
+};
+
+$('#menu').onclick = () => {
+  cleanupDrag();
+  emit('pause');
+  state.status = 'menu';
+  overlay.hidden = false;
+  levels.hidden = Boolean(state.seed);
+  overlayKicker.textContent = mode() + ' · best stars';
+  overlayTitle.textContent = state.seed ? 'Daily puzzle' : 'Choose a level';
+  overlayText.textContent = 'Resume to keep playing. Choosing a level starts a fresh run.';
+  overlayStats.hidden = fineprint.hidden = modePicker.hidden = true;
+  levels.replaceChildren();
+  for (let n = 1; n <= LEVEL_COUNT; n++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.textContent = n + ' ' + '★'.repeat(stars(n));
+    btn.onclick = () => startRun(n);
+    levels.appendChild(btn);
+  }
+  overlayPrimary.textContent = 'Resume';
+  overlayPrimary.onclick = () => {
+    levels.hidden = true;
+    hideOverlay();
+    state.status = 'playing';
+    emit('resume');
+  };
+  overlaySecondary.hidden = false;
+  overlaySecondary.textContent = 'Change mode';
+  overlaySecondary.onclick = () => {
+    levels.hidden = true;
+    emit('reset');
+    state.seed = 0;
+    showStart();
+  };
+};
+
+window.addEventListener('pagehide', () => {
+  if (state.status === 'playing' || state.status === 'menu') emit('level_exit');
+});
 
 modePicker.addEventListener('click', (event) => {
   const button = event.target.closest?.('button[data-mode]');
@@ -595,6 +850,7 @@ trayEl.addEventListener('pointerdown', onTrayPointerDown);
 trayEl.addEventListener('click', onTrayClick);
 
 document.addEventListener('keydown', (event) => {
+  if (drag || state.status === 'menu') return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key.toLowerCase() === 'r') {
     event.preventDefault();
