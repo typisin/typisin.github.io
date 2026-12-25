@@ -561,3 +561,12 @@ kbd {
   35% { opacity: 1 }
   to { transform: translateY(-50%) rotate(90deg); opacity: 0 }
 }
+
+.daily-result .overlay-actions { gap: 5px; margin-top: 7px }
+.daily-result .btn { padding-inline: 8px }
+.daily-result #overlayPrimary { background: #1e423a; color: white; box-shadow: none }
+.daily-result #inviteStatus:not(:empty) { font-size: 12px; margin-top: 4px; color: var(--mint) }
+@media(max-width: 355px) {
+  .daily-result .overlay-card { padding: 1px }
+  .daily-result .btn { padding-inline: 5px }
+}

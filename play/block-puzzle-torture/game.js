@@ -36,6 +36,8 @@ const overlayTitle = $('#overlayTitle');
 const overlayText = $('#overlayText');
 const overlayStats = $('#overlayStats');
 const overlayPrimary = $('#overlayPrimary');
+const dailyInvite = $('#dailyInvite');
+const inviteStatus = $('#inviteStatus');
 const overlaySecondary = $('#overlaySecondary');
 const modePicker = $('#modePicker');
 const fineprint = $('#fineprint');
@@ -130,7 +132,8 @@ function launch(choice) {
       return;
     }
   }
-  state.seed = choice === 'daily' ? Number(new Date().toISOString().slice(0, 10).replaceAll('-', '')) : 0;
+  const date = document.documentElement.dataset.daily || new Date().toISOString().slice(0, 10);
+  state.seed = choice === 'daily' ? Number(date.replaceAll('-', '')) : 0;
   state.mode = choice === 'friendly' ? 'friendly' : 'torture';
   startRun(saved?.level || (state.seed ? 5 : 1), saved);
 }
@@ -403,6 +406,8 @@ function setPreview(preview) {
 
 function hideOverlay() {
   overlay.hidden = true;
+  dailyInvite.hidden = true;
+  inviteStatus.replaceChildren();
   overlay.className = 'overlay';
   if (overlay.parentElement === trayPanel) $('.app').append(overlay);
 }
@@ -520,7 +525,8 @@ function showWin() {
   if (final) emit('complete');
   else emit('pause');
   trayPanel.append(overlay);
-  overlay.className = 'overlay result';
+  overlay.className = state.seed ? 'overlay result daily-result' : 'overlay result';
+  dailyInvite.hidden = !state.seed;
   overlay.hidden = false;
   overlayKicker.textContent = '★'.repeat(rating) + '☆'.repeat(3 - rating);
   overlayTitle.textContent = state.seed ? 'Daily puzzle cleared!' : final ? 'Final tray packed!' : `Level ${state.level} cleared!`;
@@ -531,9 +537,9 @@ function showWin() {
   fineprint.hidden = true;
   overlaySecondary.hidden = false;
   if (final) {
-    overlayPrimary.textContent = 'Play again';
+    overlayPrimary.textContent = state.seed ? 'Replay' : 'Play again';
     overlayPrimary.onclick = () => startRun(state.seed ? state.level : 1);
-    overlaySecondary.textContent = 'Change mode';
+    overlaySecondary.textContent = state.seed ? 'Modes' : 'Change mode';
     overlaySecondary.onclick = () => { state.seed = 0; showStart(); };
   } else {
     overlayPrimary.textContent = 'Next level';
@@ -824,6 +830,14 @@ function onTrayClick(event) {
   if (!target) return;
   cutFromTray(target);
 }
+
+dailyInvite.onclick = () => {
+  if (state.status !== 'won' || !state.seed) return;
+  // The player may have crossed midnight while solving this board.
+  const seed = String(state.seed);
+  const date = seed.slice(0, 4) + '-' + seed.slice(4, 6) + '-' + seed.slice(6);
+  document.dispatchEvent(new CustomEvent('tappzo:invite', { detail: { date, score: state.score } }));
+};
 
 document.addEventListener('tappzo:launch', event => {
   if (state.status === 'ready') launch(event.detail);
