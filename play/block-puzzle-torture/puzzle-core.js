@@ -181,29 +181,55 @@ function attachExtras(tiling, width, height, count, rng) {
   return extras;
 }
 
-/**
- * Generate a deterministic level.
- *
- * A level starts with an exact tiling of the board. Torture levels add a few
- * extra cubes outside the board edge to pieces; they must be cut away before
- * the piece can fit. Friendly levels have no extra cubes.
- *
- * `solutionShape` + `solutionOrigin` describe where a piece belongs when its
- * extra cubes are removed. They are also used by the Node tests; the UI never
- * renders or displays the solution.
- */
+// Each letter is one connected block. Keep the first demonstration generous,
+// then introduce corners, rotation, a taller board and two turns.
+const lessons = [
+  { rows: ['AABB','AABB','CCCC','DDDD'], turn: '',  trim: [[3,-1]] },
+  { rows: ['AAAA','BBBC','BCCC','DDDD'], turn: '',  trim: [[-1,1]] },
+  { rows: ['AABB','ACBB','ACDD','CCDD'], turn: 'A', trim: [[3,-1],[4,3]] },
+  { rows: ['AABB','AABB','CCCC','DEEE','DDDE'], turn: 'C', trim: [[-1,0],[4,0]] },
+  { rows: ['AABB','ACBB','ACDD','CCED','EEED'], turn: 'AD', trim: [[3,-1],[-1,3],[1,5]] },
+];
+
+// Resolve each offcut to its adjacent boundary cube in the solved board.
+function readLesson({ rows, trim }, friendly) {
+  const groups = new Map();
+  for (const [y, row] of rows.entries()) {
+    for (const [x, letter] of [...row].entries()) {
+      if (!groups.has(letter)) groups.set(letter, { cells: [], extras: [] });
+      groups.get(letter).cells.push({ x, y });
+    }
+  }
+  if (!friendly) {
+    for (const [x,y] of trim) {
+      const key = rows[Math.max(0, Math.min(rows.length - 1, y))][Math.max(0, Math.min(rows[0].length - 1, x))];
+      groups.get(key).extras.push({ x, y });
+    }
+  }
+  const blocks = [...groups.values()];
+  return { tiling: blocks.map(b => b.cells), extras: blocks.map(b => b.extras) };
+}
+
+// Saved pieces include their own solution and orientation. The campaign and
+// daily challenge retain the same board dimensions as earlier saves.
 export function generateLevel(level = 1, mode = 'torture', seed = 0) {
   const normalizedLevel = ((Math.max(1, Math.floor(level)) - 1) % LEVEL_COUNT) + 1;
   const friendly = mode === 'friendly';
   const [width, height] = SIZES[normalizedLevel - 1];
   const rng = createRng((normalizedLevel * 7919 + seed + (friendly ? 17 : 113)) >>> 0);
-  const tiling = tileBoard(width, height, rng, friendly);
+  const lesson = !seed && lessons[normalizedLevel - 1];
+  const layout = lesson ? readLesson(lesson, friendly) : null;
+  const tiling = layout?.tiling ?? tileBoard(width, height, rng, friendly);
   const extraTotal = friendly ? 0 : Math.min(1 + Math.floor((normalizedLevel - 1) / 2), 5);
-  const extras = attachExtras(tiling, width, height, extraTotal, rng);
+  const extras = layout?.extras ?? attachExtras(tiling, width, height, extraTotal, rng);
   const pieces = tiling.map((inside, index) => {
     const extraCells = extras[index];
     const all = [...inside, ...extraCells];
-    const cells = normalizeCells(all);
+    let cells = normalizeCells(all);
+    // Only rotate untrimmed pieces. One Rotate returns them to the intended fit.
+    if (lesson && lesson.turn.includes(String.fromCharCode(65 + index))) {
+      cells = rotateCells(rotateCells(rotateCells(cells)));
+    }
     const minX = Math.min(...all.map((cell) => cell.x));
     const minY = Math.min(...all.map((cell) => cell.y));
     const solutionMinX = Math.min(...inside.map((cell) => cell.x));

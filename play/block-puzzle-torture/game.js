@@ -7,7 +7,7 @@ import {
   boardFull,
   rotateCells,
   cutCell,
-} from './puzzle-core.js?v=2';
+} from './puzzle-core.js?v=3';
 
 const $ = (selector) => document.querySelector(selector);
 const colorSrc = (color) => `assets/block-${color}.webp`;
@@ -25,6 +25,10 @@ const cutsEl = $('#cuts');
 const modeBadge = $('#modeBadge');
 const rotateBtn = $('#rotateBtn');
 const cutBtn = $('#cutBtn');
+const pieceTools = $('#pieceTools');
+const trayPanel = $('.tray-panel');
+const dockTools = matchMedia('(max-width: 700px), (pointer: coarse)');
+let lastTap = null;
 const resetBtn = $('#resetBtn');
 const overlay = $('#overlay');
 const overlayKicker = $('#overlayKicker');
@@ -36,7 +40,6 @@ const overlaySecondary = $('#overlaySecondary');
 const modePicker = $('#modePicker');
 const fineprint = $('#fineprint');
 const bin = $('#bin');
-const toastEl = $('#toast');
 
 const state = {
   mode: 'torture',
@@ -123,7 +126,7 @@ function launch(choice) {
       if (![saved.levelStartScore, saved.levelStartCuts].every(Number.isInteger)) throw Error();
       choice = saved.mode;
     } catch {
-      toast('Save unavailable. Choose a mode to play.');
+      overlayText.textContent = 'Save unavailable. Choose a mode to play.';
       return;
     }
   }
@@ -133,16 +136,40 @@ function launch(choice) {
 }
 
 let audio;
-function chime(hz) {
+function chime(hz, delay = 0) {
   if (!audio || $('#sound').ariaPressed !== 'true') return;
   const osc = audio.createOscillator();
   const gain = audio.createGain();
   osc.frequency.value = hz;
-  gain.gain.setValueAtTime(.06, audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .16);
+  const start = audio.currentTime + delay;
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(.055, start + .008);
+  gain.gain.exponentialRampToValueAtTime(.001, start + .22);
   osc.connect(gain).connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime + .16);
+  osc.start(start);
+  osc.stop(start + .22);
+}
+
+// Animate a copy so the remaining cubes can be picked up immediately.
+function animateCut(tile) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !tile.animate) return;
+  const from = tile.getBoundingClientRect();
+  const to = bin.querySelector('svg').getBoundingClientRect();
+  const dx = to.x + (to.width - from.width) / 2 - from.x;
+  const dy = to.y + (to.height - from.height) / 2 - from.y;
+  const cube = tile.querySelector('img').cloneNode();
+  cube.className = 'offcut';
+  Object.assign(cube.style, { left: from.x + 'px', top: from.y + 'px', width: from.width + 'px' });
+  document.body.append(cube);
+  const frames = Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12;
+    const y = dy * t - 4 * Math.min(72, from.top) * t * (1 - t);
+    return {
+      transform: `translate(${dx * t}px, ${y}px) rotate(${t * 300}deg) scale(${1 - t ** 3 * .8})`,
+      opacity: Math.min(1, 4 * (1 - t)),
+    };
+  });
+  cube.animate(frames, 340).finished.then(() => cube.remove(), () => cube.remove());
 }
 
 function fitTray() {
@@ -166,13 +193,41 @@ function fitTray() {
     }
   }
 }
-new ResizeObserver(fitTray).observe(trayEl);
+// Use the dock on touch screens and as a fallback in crowded trays.
+// Keep the dock's height constant so selecting a block never moves it.
+function positionTools() {
+  pieceTools.removeAttribute('data-side');
+  const selected = trayEl.querySelector('.selected');
+  if (dockTools.matches || !selected || drag?.active) return;
+  const panel = trayPanel.getBoundingClientRect();
+  const tray = trayEl.getBoundingClientRect();
+  const piece = selected.getBoundingClientRect();
+  const w = pieceTools.offsetWidth, h = pieceTools.offsetHeight;
+  if (!w || w > tray.width - 8) return;
+  const middle = piece.left + piece.width / 2;
+  const x = clamp(middle - w / 2, tray.left + 4, tray.right - w - 4);
+  const bounds = [...trayEl.children].map(el => el.getBoundingClientRect());
+  for (const [side, y] of [['below', piece.bottom + 9], ['above', piece.top - h - 9]]) {
+    if (y < tray.top + 3 || y + h > tray.bottom - 3) continue;
+    if (bounds.some(r => r.right > x - 3 && r.left < x + w + 3 &&
+        r.bottom > y - 3 && r.top < y + h + 3)) continue;
+    pieceTools.style.setProperty('--tip', clamp(middle - x, 14, w - 14) + 'px');
+    pieceTools.style.setProperty('--tool-x', x - panel.left - trayPanel.clientLeft + 'px');
+    pieceTools.style.setProperty('--tool-y', y - panel.top - trayPanel.clientTop + 'px');
+    pieceTools.dataset.side = side;
+    break;
+  }
+}
 
+new ResizeObserver(() => { fitTray(); positionTools(); }).observe(trayEl);
+dockTools.addEventListener('change', positionTools);
+
+// Feedback shares the instruction line rather than covering a control.
 function toast(message) {
   window.clearTimeout(toastTimer);
-  toastEl.textContent = message;
-  toastEl.classList.add('show');
-  toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2600);
+  hint.textContent = message;
+  hint.classList.add('feedback');
+  toastTimer = window.setTimeout(updateHud, 2200);
 }
 
 function syncModeButtons() {
@@ -182,6 +237,8 @@ function syncModeButtons() {
 }
 
 function updateHud() {
+  window.clearTimeout(toastTimer);
+  hint.classList.remove('feedback');
   levelEl.textContent = String(state.level);
   levelTotalEl.textContent = String(LEVEL_COUNT);
   scoreEl.textContent = String(state.score);
@@ -192,16 +249,25 @@ function updateHud() {
   modeBadge.textContent = state.seed ? 'Daily' : friendly ? 'Friendly' : 'Torture';
   levelEl.parentElement.hidden = !!state.seed;
   $('#budget').hidden = cutBtn.hidden = friendly;
-  bin.hidden = friendly || !left;
+  bin.hidden = friendly;
+  bin.setAttribute('aria-disabled', String(!left));
   if (friendly || !left) state.cutMode = false;
   rotateBtn.disabled = !playing || !state.selectedId;
-  cutBtn.disabled = !playing || friendly || !left;
+  cutBtn.disabled = !playing || friendly || !left || !state.selectedId;
+  pieceTools.classList.toggle('has-selection', Boolean(state.selectedId));
   cutBtn.setAttribute('aria-pressed', String(state.cutMode));
   $('#undoBtn').disabled = !playing || !undo.length;
   $('#hintBtn').disabled = resetBtn.disabled = $('#menu').disabled = !playing;
-  boardNote.textContent = friendly ? 'Use every cube' : left ? 'Trim ' + left + ' spare' : 'All trimmed';
-  hint.textContent = state.cutMode ? 'Tap one outer cube to trim it.' :
-    state.selectedId ? 'Tap an empty square to place, or rotate.' :
+  const total = state.board.length * (state.board[0]?.length || 0);
+  const filled = state.board.flat().filter(Boolean).length;
+  $('#boardTitle').textContent = state.status === 'won' ? 'Tray complete' : 'Fill every cell';
+  boardNote.textContent = total ? `${filled} / ${total} filled` : '';
+  if (state.status === 'won') {
+    hint.textContent = state.hints ? 'Solve without hints for three stars.' : 'Three stars · No hints used!';
+    return;
+  }
+  hint.textContent = state.cutMode ? 'Tap a marked cube to trim it. Tap Scissors to cancel.' :
+    state.selectedId ? 'Tap a square to place. Double-tap the block to rotate.' :
     state.placed.length ? 'Tap a placed block to pick it back up.' : 'Drag a block here, or tap a block then a square.';
 }
 
@@ -221,6 +287,7 @@ function renderBoard() {
   boardEl.style.setProperty('--rows', String(height));
   boardEl.style.setProperty('--cols', String(width));
   boardEl.setAttribute('aria-label', `${width} by ${height} puzzle tray`);
+  boardEl.classList.toggle('celebrating', state.status === 'won');
   boardEl.replaceChildren();
   const fragment = document.createDocumentFragment();
   for (let y = 0; y < height; y++) {
@@ -234,6 +301,7 @@ function renderBoard() {
       cell.setAttribute('aria-label', `${value ? 'Filled' : 'Empty'} cell, row ${y + 1}, column ${x + 1}`);
       if (value) {
         cell.classList.add('filled');
+        if (state.status === 'won') cell.style.setProperty('--wave', (x + y) * 50 + 'ms');
         const image = document.createElement('img');
         image.src = colorSrc(value);
         image.alt = '';
@@ -246,6 +314,7 @@ function renderBoard() {
     }
   }
   boardEl.appendChild(fragment);
+  state.justPlaced.clear();
   applyPreview();
 }
 
@@ -273,6 +342,10 @@ function renderTray() {
     for (const cell of piece.cells) {
       const tile = document.createElement('div');
       tile.className = 'tray-cell';
+      tile.style.setProperty('--beat', (cell.x + cell.y) * 32 + 'ms');
+      if (state.cutMode && piece.id === state.selectedId && cutCell(piece.cells, cell.x, cell.y)) {
+        tile.classList.add('cuttable');
+      }
       tile.dataset.pieceId = piece.id;
       tile.dataset.x = String(cell.x);
       tile.dataset.y = String(cell.y);
@@ -294,12 +367,28 @@ function render() {
   renderBoard();
   renderTray();
   fitTray();
+  positionTools();
   save();
-  if (state.level === 1 && state.status === 'playing' && !state.hints &&
-      !state.cutMode && !state.placed.length && !undo.length && !state.cuts) {
+  if (state.status !== 'playing' || state.seed || state.hints) return;
+  const selected = getPiece(state.selectedId);
+  if (state.level === 3 && !selected && !state.placed.length && !undo.length) {
+    hint.textContent = 'Try a quarter turn. Double-tap a block to rotate it.';
+  }
+  if (state.level !== 1 || state.cuts) return;
+  if (selected && selected.cells.length > selected.solutionShape.length) {
+    const cut = suggestedMove(selected.cells, selected.solutionShape)?.cut;
+    if (!cut) return;
+    if (state.cutMode) {
+      trayEl.querySelector(`.selected [data-x="${cut.x}"][data-y="${cut.y}"]`)?.classList.add('trim');
+      hint.textContent = 'Tap the gold cube to snip it off. Undo brings it back.';
+    } else {
+      hint.textContent = 'One cube sticks out. Use Scissors to trim it.';
+    }
+  } else if (!state.cutMode && !state.placed.length && !undo.length) {
     const starter = state.pieces.find(piece => !piece.extraCount && piece.cells.length > 1);
     if (starter && (!state.selectedId || state.selectedId === starter.id)) {
       const { solutionOrigin: pos, cells } = starter;
+      if (!canPlace(state.board, cells, pos.x, pos.y)) return;
       trayEl.querySelector(`[data-piece-id="${starter.id}"]`).classList.add('starter');
       for (const c of cells) boardEl.querySelector(`[data-x="${pos.x + c.x}"][data-y="${pos.y + c.y}"]`).classList.add('starter');
       hint.textContent = 'Try the mint outline first. Drag or tap to place.';
@@ -314,10 +403,12 @@ function setPreview(preview) {
 
 function hideOverlay() {
   overlay.hidden = true;
-  overlay.classList.remove('start');
+  overlay.className = 'overlay';
+  if (overlay.parentElement === trayPanel) $('.app').append(overlay);
 }
 
 function showStart() {
+  hideOverlay();
   state.status = 'ready';
   state.selectedId = null;
   state.cutMode = false;
@@ -351,6 +442,7 @@ function startRun(level = 1, saved = null) {
 
 function startLevel(level, saved = null) {
   cleanupDrag();
+  lastTap = null;
   undo.length = 0;
   state.level = clamp(level, 1, LEVEL_COUNT);
   state.levelData = generateLevel(state.level, state.mode, state.seed);
@@ -372,8 +464,9 @@ function startLevel(level, saved = null) {
       state.hints = saved.hints;
       render();
     } catch {
-      toast('Could not restore that board. Restarting the level.');
-      return startLevel(level);
+      startLevel(level);
+      toast('Save unavailable. Level restarted.');
+      return;
     }
   }
   hideOverlay();
@@ -414,7 +507,7 @@ function showWin() {
   emit('level', { level: state.level, completed: 1 });
   const final = Boolean(state.seed) || state.level >= LEVEL_COUNT;
   const rating = Math.max(1, 3 - state.hints);
-  chime(880);
+  [523, 659, 784, 1047].forEach((note, i) => chime(note, .08 * i));
   try {
     localStorage.setItem(progressKey() + ':' + state.level, String(Math.max(stars(state.level), rating)));
     if (!state.seed) {
@@ -426,12 +519,13 @@ function showWin() {
   } catch { /* Storage may be disabled. */ }
   if (final) emit('complete');
   else emit('pause');
+  trayPanel.append(overlay);
+  overlay.className = 'overlay result';
   overlay.hidden = false;
-  overlay.className = 'overlay';
   overlayKicker.textContent = '★'.repeat(rating) + '☆'.repeat(3 - rating);
   overlayTitle.textContent = state.seed ? 'Daily puzzle cleared!' : final ? 'Final tray packed!' : `Level ${state.level} cleared!`;
-  overlayText.textContent = 'Clear a tray without hints for three stars.';
-  overlayStats.textContent = `Score ${state.score} · Cuts ${state.cuts}`;
+  overlayText.textContent = '+100 clear bonus';
+  overlayStats.textContent = `Score ${state.score}` + (state.mode === 'friendly' ? '' : ` · Cuts ${state.cuts}`);
   overlayStats.hidden = false;
   modePicker.hidden = true;
   fineprint.hidden = true;
@@ -454,7 +548,6 @@ function placePiece(piece, originX, originY) {
   state.placed.push({ piece, originX, originY });
   if (firstPlacement) emit('first_block_placed');
   firstPlacement = false;
-  chime(510);
   placeCells(state.board, piece.cells, originX, originY, piece.color);
   state.score += piece.cells.length * 10;
   for (const cell of piece.cells) {
@@ -468,17 +561,15 @@ function placePiece(piece, originX, originY) {
     showWin();
     return;
   }
+  const notes = [392, 440, 523, 587, 659, 784, 880];
+  chime(notes[Math.min(state.placed.length, notes.length) - 1]);
   render();
-  window.setTimeout(() => {
-    state.justPlaced.clear();
-    boardEl.querySelectorAll('.board-cell.just-placed').forEach((cell) => cell.classList.remove('just-placed'));
-  }, 260);
 }
 
 function discardPiece(piece) {
   if (piece.cells.length > spare()) {
-    toast('You need those cubes to finish the tray.');
     render();
+    toast('Keep this block to fill the tray.');
     return;
   }
   checkpoint();
@@ -497,13 +588,24 @@ function rotateSelected() {
   }
   const piece = getPiece(state.selectedId);
   if (!piece) return;
+  const rotated = rotateCells(piece.cells);
+  if (piece.cells.every((c, i) => c.x === rotated[i].x && c.y === rotated[i].y)) {
+    toast('This block is symmetric.');
+    return;
+  }
   checkpoint();
-  piece.cells = rotateCells(piece.cells);
+  state.cutMode = false;
+  piece.cells = rotated;
+  chime(410);
   render();
 }
 
 function toggleCutMode(force) {
   if (cutBtn.disabled || drag) return;
+  if (getPiece(state.selectedId)?.cells.length === 1) {
+    toast('Drag a spare single cube to the bin.');
+    return;
+  }
   state.cutMode = typeof force === 'boolean' ? force : !state.cutMode;
   state.preview = null;
   render();
@@ -513,17 +615,25 @@ function cutFromTray(target) {
   if (state.status !== 'playing' || !state.cutMode || !spare()) return;
   const piece = getPiece(target.dataset.pieceId);
   if (!piece) return;
+  if (piece.id !== state.selectedId) {
+    state.selectedId = piece.id;
+    state.cutMode = false;
+    render();
+    return;
+  }
   const x = Number(target.dataset.x);
   const y = Number(target.dataset.y);
   const next = cutCell(piece.cells, x, y);
   if (!next) {
-    toast('That cut would split the block. Try a cube on the edge.');
+    toast('That splits the block. Try a marked cube.');
     return;
   }
   checkpoint();
   state.cutMode = false;
   emit('block_cut');
-  chime(330);
+  animateCut(target);
+  chime(740);
+  chime(370, .045);
   piece.cells = next;
   state.cuts += 1;
   state.selectedId = piece.id;
@@ -598,6 +708,7 @@ function cleanupDrag() {
   setPreview(null);
   state.preview = null;
   drag = null;
+  trayPanel.classList.remove('dragging');
 }
 
 function onPointerMove(event) {
@@ -606,6 +717,8 @@ function onPointerMove(event) {
   if (!drag.active) {
     if (moved < 6) return;
     drag.active = true;
+    lastTap = null;
+    trayPanel.classList.add('dragging');
     state.selectedId = drag.pieceId;
     drag.pieceEl.classList.add('dragging-source');
     drag.pieceEl.classList.add('selected');
@@ -631,8 +744,15 @@ function onPointerUp(event) {
   const current = drag;
   if (!current.active) {
     cleanupDrag();
-    state.selectedId = current.pieceId;
-    render();
+    // Rendering replaces the tiles, so native dblclick has no stable target.
+    const { pieceId, clientX, clientY } = current;
+    const now = performance.now();
+    const twice = lastTap && lastTap.pieceId === pieceId && now - lastTap.time < 350 &&
+      Math.hypot(clientX - lastTap.clientX, clientY - lastTap.clientY) < 22;
+    state.selectedId = pieceId;
+    lastTap = twice ? null : { pieceId, clientX, clientY, time: now };
+    if (twice) rotateSelected();
+    else render();
     return;
   }
   updateDropTarget(event);
@@ -656,14 +776,14 @@ function onPointerUp(event) {
   }
   if (overBoard) {
     emit('invalid_drop');
-    toast('Try rotating or moving to an open space.');
   }
   state.selectedId = piece.id;
   render();
+  if (overBoard) rejectDrop('Try rotating or moving to an open space.');
 }
 
 function onTrayPointerDown(event) {
-  if (drag || state.status !== 'playing' || state.cutMode) return;
+  if (event.button !== 0 || drag || state.status !== 'playing' || state.cutMode) return;
   const target = event.target.closest?.('.tray-cell');
   if (!target) return;
   const piece = getPiece(target.dataset.pieceId);
@@ -729,6 +849,11 @@ $('#undoBtn').onclick = () => {
   render();
 };
 
+function rejectDrop(message) {
+  trayEl.querySelector('.selected')?.classList.add('rejected');
+  toast(message);
+}
+
 boardEl.addEventListener('click', event => {
   if (state.status !== 'playing' || drag) return;
   const cell = event.target.closest('.board-cell');
@@ -749,7 +874,7 @@ boardEl.addEventListener('click', event => {
     return;
   }
   const piece = getPiece(state.selectedId);
-  if (!piece) return toast('Select a block below first.');
+  if (!piece) return toast('Select a block first.');
   const { solutionOrigin: pos } = piece;
   const target = piece.cells.find(c => pos.x + c.x === x && pos.y + c.y === y);
   const anchor = target && canPlace(state.board, piece.cells, pos.x, pos.y)
@@ -757,7 +882,7 @@ boardEl.addEventListener('click', event => {
   if (anchor) placePiece(piece, x - anchor.x, y - anchor.y);
   else {
     emit('invalid_drop');
-    toast('No space here. Try rotating the block.');
+    rejectDrop('No space here. Try rotating the block.');
   }
 });
 
@@ -841,6 +966,9 @@ modePicker.addEventListener('click', (event) => {
   syncModeButtons();
 });
 
+document.addEventListener('pointerdown', event => {
+  if (!trayEl.contains(event.target) || state.cutMode) lastTap = null;
+}, true);
 rotateBtn.addEventListener('click', rotateSelected);
 cutBtn.addEventListener('click', () => toggleCutMode());
 resetBtn.addEventListener('click', () => {
@@ -850,6 +978,7 @@ trayEl.addEventListener('pointerdown', onTrayPointerDown);
 trayEl.addEventListener('click', onTrayClick);
 
 document.addEventListener('keydown', (event) => {
+  lastTap = null;
   if (drag || state.status === 'menu') return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (event.key.toLowerCase() === 'r') {
@@ -874,10 +1003,10 @@ document.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('blur', () => {
-  if (drag) cleanupDrag();
+  if (drag) { cleanupDrag(); render(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && drag) cleanupDrag();
+  if (document.hidden && drag) { cleanupDrag(); render(); }
 });
 
 // A small, read-only QA hook used by the project's browser tests.
