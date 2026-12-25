@@ -24,9 +24,9 @@
       --fc-muted: #9fb0cc;
       --fc-accent: #34d399;
       --fc-accent-2: #86efac;
-      --fc-card-w: clamp(28px, 8.4vw, 62px);
+      --fc-card-w: min(84px, 9.05vw, 13dvh);
       --fc-card-h: calc(var(--fc-card-w) * 1.4);
-      --fc-overlap: clamp(11px, 2.1vw, 24px);
+      --step: 26px;
       --fc-gap: clamp(2px, 0.5vw, 6px);
     }
     * { box-sizing: border-box; }
@@ -173,11 +173,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: calc(var(--fc-card-h) + var(--fc-overlap) * 2);
+      min-height: var(--fc-card-h);
       padding-bottom: 6px;
       border-radius: 8px;
     }
-    .fc-col.target { outline: 2px dashed var(--fc-accent); outline-offset: 2px; }
+
     .fc-empty {
       width: var(--fc-card-w);
       height: var(--fc-card-h);
@@ -212,7 +212,7 @@
     .card .rank { font-size: clamp(0.6rem, 1.15vw, 0.92rem); }
     .card .suit { font-size: clamp(0.66rem, 1.25vw, 1rem); }
     .card .big-suit { margin: auto; font-size: clamp(0.9rem, 1.9vw, 1.5rem); opacity: 0.9; }
-    .fc-col .card + .card { margin-top: calc(var(--fc-overlap) * -1); }
+    .fc-col .card + .card { margin-top: calc(var(--step) - var(--fc-card-h)); }
     .card:hover, .card:focus-visible { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4); }
     .card:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
     .card.selected { outline: 2px solid var(--fc-accent-2); outline-offset: 1px; transform: translateY(-2px); }
@@ -259,6 +259,83 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
     }
+    /* Keep the playing area clear, with a brighter pool of light on the felt. */
+    .game-screen {
+      --fc-muted: #b2d2c8;
+      --gold: #ffdc8a;
+      background: radial-gradient(ellipse at 50% 30%, #17664fd9, #06382ff5 75%, #04251f),
+        repeating-linear-gradient(45deg, #184939 0 1px, #356c58 1px 2px);
+    }
+    .game-header { background: #062923; justify-content: center; padding: 8px; gap: 6px 14px }
+    .brand-suit, .stat b { color: var(--gold) }
+    .stat { font-variant-numeric: tabular-nums; background: transparent; border: none }
+    #sound { padding-inline: 9px }
+    #sound[aria-pressed=true] { color: var(--gold) }
+    #sound[aria-pressed=true] .mute, #sound[aria-pressed=false] .waves { display: none }
+    .track { background: #ffffff18; height: 3px }
+    #progress { height: 100%; width: 100%; background: var(--gold); transform-origin: left; transition: transform .36s }
+    .table-area { width: min(100%, 940px); gap: 12px; padding: 14px 6px 6px }
+    .top-row { justify-content: space-evenly; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid #fff2 }
+    .slot-group { --fc-card-w: min(5.3vw, 50px, 9vh); --fc-card-h: calc(var(--fc-card-w) * 1.4); }
+    .slot-group-label { display: block; font-weight: 700; letter-spacing: .12em }
+    .slot { border: 1px solid #d4ffed42; background: #00251f52; box-shadow: inset 0 2px 6px #001b174d; color: #d6ffef80 }
+    #foundations .slot:not(.occupied) { color: #ffe6ae9e; border-color: #ffdc8a59 }
+    .message { order: 3; color: #e0f5eb; font-size: clamp(11px, 1.7vw, 14px); padding: 0 5px }
+    .card, .slot { touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-touch-callout: none }
+    .card {
+      background: linear-gradient(145deg, #fffefa 40%, #f3efe4);
+      color: #15243a; border-color: #19251c4d; box-shadow: 0 2px 4px #001d1840;
+      padding: min(4px, .45vw); cursor: grab; border-radius: clamp(4px, .7vw, 8px);
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .card.red { color: #b11e38 }
+    .slot .card { touch-action: none }
+    .card .suit { font-family: Georgia, serif }
+    .card .top { width: 100%; justify-content: space-between }
+    .card .top { font-variant-numeric: lining-nums; font-family: Arial, sans-serif; letter-spacing: -.06em }
+    .card .rank, .card .suit { font-size: min(clamp(11px, 3.4vw, 19px), calc(var(--step) - 5px), calc(var(--fc-card-w) * .39)) }
+    .card .big-suit { font-size: calc(var(--fc-card-w) * .63); line-height: 1 }
+    .fc-col .card:not(:last-child) .big-suit { visibility: hidden }
+    .slot .card { padding: 1px; cursor: pointer }
+    .slot .card .rank, .slot .card .suit { font-size: min(15px, calc(var(--fc-card-w) * .4)) }
+    .tableau { align-items: stretch }
+    .card.selected, .card.hint-source { background: #fff2c4; outline: 2px solid var(--gold); outline-offset: -1px }
+    .target.slot, .fc-col.target > :last-child {
+      outline: 2px solid #79ffcc; outline-offset: 0; box-shadow: 0 0 12px #66ffb57a;
+    }
+    .slot.target:not(.occupied), .target .fc-empty { background: #64ffba26 }
+    .target.over.slot, .fc-col.target.over > :last-child { outline-color: white; box-shadow: 0 0 0 4px #33d69a, 0 0 18px #70ffc0 }
+    .flight { position: fixed; pointer-events: none; z-index: 10; transform-origin: top left }
+    .drag-stack { position: fixed; z-index: 40; pointer-events: none; filter: drop-shadow(0 8px 6px #00120e77) }
+    .drag-stack .card { position: absolute; transform: none; background: #fff8dd }
+    .drag-stack .card:not(:last-child) .big-suit { visibility: hidden }
+    .dragging .card.selected { opacity: .28 }
+    .dragging { cursor: grabbing }
+    dialog { border: none; padding: 0; background: transparent; color: white; margin: auto; width: min(94%, 400px) }
+    dialog::backdrop { background: #001b18ae; backdrop-filter: blur(4px) }
+    .overlay-card { background: #092d26; border-color: #ffda863d }
+    @media (max-width: 800px) {
+      .brand { display: none }
+      .game-header { gap: 3px; padding: 5px }
+      .stat { padding: 3px 5px }
+      .header-actions .btn { min-height: 36px; padding: 5px 9px; font-size: 12px }
+    }
+    @media (max-width: 590px) and (min-height: 461px) {
+      .slot-group { --fc-card-w: min(9.9vw, 46px); gap: 3px }
+      .top-row { flex-direction: column; align-items: center }
+      .table-area { padding: 8px 4px; gap: 8px }
+      .stats { width: 100%; justify-content: center }
+      .card { padding: 1px }
+    }
+    @media (max-height: 460px) {
+      .brand, .slot-group-label { display: none }
+      .game-header { padding: 2px; gap: 2px }
+      .table-area { padding-top: 4px; gap: 4px }
+      .top-row { padding-bottom: 4px }
+      .game-header .btn { min-height: 32px; padding: 4px 7px }
+      .message { font-size: 11px }
+      .card { padding: 1px }
+    }
   </style>
 </head>
 <body>
@@ -295,9 +372,15 @@
         <div class="header-actions">
           <button id="undo-button" class="btn btn-ghost" type="button">Undo</button>
           <button id="hint-button" class="btn btn-ghost" type="button">Hint</button>
+          <button id="sound" class="btn btn-ghost" aria-pressed="false" aria-label="Sound" title="Sound" type="button">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+            </svg>
+          </button>
           <button id="new-game" class="btn btn-ghost" type="button">New game</button>
         </div>
       </header>
+      <div class="track" aria-hidden="true"><div id="progress"></div></div>
       <main class="table-area">
         <div id="message" class="message" role="status" aria-live="polite"></div>
         <div class="top-row">
@@ -306,6 +389,14 @@
         </div>
         <div class="tableau" id="tableau" role="group" aria-label="Tableau"></div>
       </main>
+      <dialog id="restart" aria-labelledby="restart-title">
+        <form method="dialog" class="overlay-card">
+          <h2 id="restart-title">Deal new cards?</h2>
+          <p>This replaces your saved game.</p>
+          <button class="btn btn-ghost" value="cancel" autofocus>Keep playing</button>
+          <button class="btn" value="deal">New game</button>
+        </form>
+      </dialog>
       <div id="win-overlay" class="overlay" hidden>
         <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
           <h2 id="win-title">You win!</h2>
@@ -315,6 +406,6 @@
       </div>
     </section>
   </div>
-  <script type="module" src="./freecell-2-decks-ui.js"></script>
+  <script type="module" src="./freecell-2-decks-ui.js?v=2"></script>
 </body>
 </html>
