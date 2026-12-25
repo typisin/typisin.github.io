@@ -1,10 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5a4df5"/>
-      <stop offset="1" stop-color="#9b6bff"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <text x="32" y="41" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="800" fill="#fff">BG</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254">
+  <title>Tappzo</title>
+  <path fill="#5a36f5" d="M0 0h1254v1254H0z"/>
+  <path fill="#fff" d="M452 342l25-97c14-54 58-88 128-88 72 0 112 38 98 96l-23 89h107c66 0 91 46 75 110-14 56-44 84-103 84H627l-62 255c-20 84 26 130 105 130 91 0 181-72 219-84 27-10 39 5 32 33-35 136-178 233-351 233-184 0-273-113-236-278l69-289h-81c-63 0-90-37-73-95 17-61 55-99 117-99z"/>
+  <circle cx="856" cy="691" r="89" fill="#d2fb70"/>
 </svg>
