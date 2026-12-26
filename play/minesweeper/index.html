@@ -45,12 +45,30 @@
     align-items: center;
     justify-content: flex-start;
     min-height: calc(100vh - 60px);
-    gap: 1.25rem;
-    padding: 1rem;
+    gap: 12px;
+    padding: 12px 8px;
+    background: #09142ab8;
+  }
+  .ms-modes { display: flex; gap: 6px; background: #0b1528; border-radius: 15px; padding: 5px }
+  .ms-modes button, #flag-mode { background: #24314b; padding: 8px 14px; border: 1px solid #496080; border-radius: 11px; color: #dfebff; min-height: 40px; font-size: 14px; font-weight: 700 }
+  .ms-modes button[aria-pressed=true] { background: #b4f7cc; color: #092e25; border-color: #9bf0c0 }
+  #flag-mode[aria-pressed=true] { color: #182238; background: #ffe092 }
+  .ms-actions { display: flex; flex-wrap: wrap; gap: 8px }
+  #game-wrapper button:focus-visible { outline: 3px solid #fff29c; outline-offset: 2px }
+  #game-wrapper .flag-hint { color: #edf2ff; font-size: 12px }
+  #game-wrapper .cell { padding: 0; font-size: clamp(13px,calc(var(--cell-size) * .54),18px) }
+  #game-wrapper .diff-btn { min-height: 36px }
+  #game-wrapper #status { font-size: 14px; color: white; line-height: 1.4 }
+  #game-wrapper .stat { padding: 5px 12px }
+  #game-wrapper .difficulty-row { max-width: 100% }
+  @media(max-width: 460px) {
+    #game-wrapper .difficulty-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px }
+    #game-wrapper .diff-btn { padding: 4px 9px }
+    #game-wrapper { gap: 8px }
   }
   .score-row {
     display: flex;
-    gap: 1rem;
+    gap: 6px;
     align-items: center;
     flex-wrap: wrap;
     justify-content: center;
@@ -81,9 +99,10 @@
   .cell {
     width: var(--cell-size, 32px);
     height: var(--cell-size, 32px);
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 3px;
+    background: #34496b;
+    border: 1px solid #587299;
+    box-shadow: inset 0 -3px #243655;
+    border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -100,11 +119,13 @@
     border-color: #7c3aed;
   }
   .cell.revealed {
+    box-shadow: none;
     background: #0f172a;
     border-color: #1e293b;
     cursor: default;
   }
   .cell.flagged {
+    box-shadow: none;
     background: #2d1b4e;
     border-color: #7c3aed;
   }
@@ -256,11 +277,15 @@
   }
 </style>
 <div id="game-wrapper">
+<div class="ms-modes" aria-label="Board type" role="group">
+<button type="button" id="classic" aria-pressed="true">Classic</button>
+<button type="button" id="no-guess" aria-pressed="false">No Guess</button>
+</div>
 <div class="difficulty-row">
-<button class="diff-btn active" id="d-easy" onclick="setDiff('easy')">Easy 9×9</button>
-<button class="diff-btn" id="d-med" onclick="setDiff('medium')">Medium 16×9</button>
-<button class="diff-btn" id="d-hard" onclick="setDiff('hard')">Hard 16×16</button>
-<button class="diff-btn" id="d-large" onclick="setDiff('large')">Large 30×16</button>
+<button class="diff-btn active" id="d-easy" data-difficulty="easy">Easy 9×9</button>
+<button class="diff-btn" id="d-medium" data-difficulty="medium">Medium 16×9</button>
+<button class="diff-btn" id="d-hard" data-difficulty="hard">Hard 16×16</button>
+<button class="diff-btn" id="d-large" data-difficulty="large">Large 30×16</button>
 </div>
 <div class="score-row">
 <div class="stat">
@@ -275,10 +300,13 @@
 <div class="stat-label">Best Time</div>
 <div class="stat-value" id="best-time">—</div>
 </div>
-<button class="play-btn" onclick="newGame()">New Game</button>
 </div>
-<div id="status">Left-click to reveal · Right-click to flag</div>
-<p class="flag-hint">Mobile: tap to reveal · long-press to flag</p>
+<div class="ms-actions">
+<button type="button" class="play-btn" id="new-board">New game</button>
+<button type="button" id="flag-mode" aria-pressed="false">Flag mode</button>
+</div>
+<div id="status" role="status"></div>
+<p class="flag-hint">Tap to open · Right-click or hold to flag</p>
 <div id="board-scroll"><div id="board"></div></div>
 </div>
 <div class="info-section">
@@ -324,7 +352,10 @@
 </div>
 </details>
 </div>
-<script>
+<script type="module">
+  import { generateBoard } from './logic.js';
+  let noGuess = new URLSearchParams(location.search).get('mode') === 'no-guess';
+  let flagMode = false;
   const DIFFS = {
     easy: { cols: 9, rows: 9, mines: 10 },
     medium: { cols: 16, rows: 9, mines: 25 },
@@ -344,14 +375,16 @@
     timerSecs = 0;
 
   function getBestKey(d) {
-    return "mini-minesweeper-best-" + d;
+    return "mini-minesweeper-best-" + (noGuess ? "logic-" : "") + d;
   }
   function getBest(d) {
-    const v = localStorage.getItem(getBestKey(d));
-    return v ? parseInt(v, 10) : null;
+    try {
+      const v = localStorage.getItem(getBestKey(d));
+      return v ? parseInt(v, 10) : null;
+    } catch { return null; }
   }
   function setBest(d, v) {
-    localStorage.setItem(getBestKey(d), v);
+    try { localStorage.setItem(getBestKey(d), v); } catch { /* Storage is optional. */ }
   }
 
   function showBest() {
@@ -366,15 +399,24 @@
     newGame();
   }
 
+  function availableBoardWidth() {
+    return window.innerWidth - 32;
+  }
+
   function getCellSize() {
     const cfg = DIFFS[diff];
-    const available = window.innerWidth - 32;
+    const available = availableBoardWidth();
     const maxCell = Math.floor((available - (cfg.cols - 1) * 2) / cfg.cols);
-    return Math.min(32, Math.max(18, maxCell));
+    return Math.min(32, Math.max(matchMedia('(pointer: coarse)').matches ? 26 : 20, maxCell));
   }
 
   function newGame() {
     document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
+    clearTimeout(longPressTimer);
+    flagMode = false;
+    document.getElementById('flag-mode').setAttribute('aria-pressed', 'false');
+    document.getElementById('classic').setAttribute('aria-pressed', String(!noGuess));
+    document.getElementById('no-guess').setAttribute('aria-pressed', String(noGuess));
     const cfg = DIFFS[diff];
     cols = cfg.cols;
     rows = cfg.rows;
@@ -387,35 +429,19 @@
     clearInterval(timerInterval);
     document.getElementById("timer").textContent = "0s";
     document.getElementById("mine-count").textContent = mineCount;
-    document.getElementById("status").textContent = "Left-click to reveal · Right-click to flag";
+    document.getElementById("status").textContent = noGuess
+      ? "Open any square. Every board is checked for a logical solution."
+      : "Open any square to start. Your first move is safe.";
     const cs = getCellSize();
     document.documentElement.style.setProperty("--cell-size", cs + "px");
     document.getElementById("board").style.gridTemplateColumns = `repeat(${cols},${cs}px)`;
+    const scroller = document.getElementById("board-scroll");
+    scroller.scrollLeft = 0;
+    document.querySelector('.flag-hint').textContent = cols * (cs + 2) - 2 > availableBoardWidth()
+      ? "Swipe or scroll sideways for more squares."
+      : "Tap to open · Right-click or hold to flag";
     showBest();
     render();
-  }
-
-  function placeMines(sr, sc) {
-    let placed = 0;
-    while (placed < mineCount) {
-      const r = Math.floor(Math.random() * rows),
-        c = Math.floor(Math.random() * cols);
-      if (grid[r][c] === -1 || (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1)) continue;
-      grid[r][c] = -1;
-      placed++;
-    }
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < cols; c++) {
-        if (grid[r][c] === -1) continue;
-        let n = 0;
-        for (let dr = -1; dr <= 1; dr++)
-          for (let dc = -1; dc <= 1; dc++) {
-            const nr = r + dr,
-              nc = c + dc;
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] === -1) n++;
-          }
-        grid[r][c] = n;
-      }
   }
 
   function reveal(r, c) {
@@ -427,9 +453,16 @@
   function click(r, c) {
     if (gameState === "over" || gameState === "win" || flagged[r][c]) return;
     if (gameState === "idle") {
-      placeMines(r, c);
+      const board = generateBoard(cols, rows, mineCount, r * cols + c, noGuess);
+      if (!board) {
+        document.getElementById("status").textContent = "Couldn’t verify a board. Tap to try again.";
+        return;
+      }
+      grid = board;
+      document.getElementById("status").textContent = noGuess
+        ? "Logic checked. Count the hidden neighbors." : "Find all the safe squares.";
       gameState = "playing";
-      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move' } }));
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move', sweep: noGuess ? 'logic' : 'classic' } }));
       startTime = Date.now();
       timerInterval = setInterval(() => {
         timerSecs = Math.floor((Date.now() - startTime) / 1000);
@@ -467,7 +500,7 @@
   }
 
   function flag(e, r, c) {
-    e.preventDefault();
+    if (e?.cancelable) e.preventDefault();
     if (gameState === "over" || gameState === "win" || revealed[r][c]) return;
     flagged[r][c] = !flagged[r][c];
     const f = flagged.flat().filter(Boolean).length;
@@ -478,10 +511,10 @@
   // Long-press for mobile flagging
   let longPressTimer = null;
   function onTouchStart(e, r, c) {
+    clearTimeout(longPressTimer);
     longPressTimer = setTimeout(() => {
       longPressTimer = null;
-      flag(e, r, c);
-      render();
+      flag(null, r, c);
     }, 500);
   }
   function onTouchEnd(e, r, c) {
@@ -496,7 +529,8 @@
     board.innerHTML = "";
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
-        const cell = document.createElement("div");
+        const cell = document.createElement("button");
+        cell.type = "button";
         cell.className = "cell";
         if (revealed[r][c]) {
           cell.classList.add("revealed");
@@ -511,21 +545,40 @@
           cell.classList.add("flagged");
           cell.textContent = "🚩";
         }
-        cell.onclick = () => click(r, c);
+        const label = revealed[r][c] ? (grid[r][c] < 0 ? 'mine' : String(grid[r][c])) : flagged[r][c] ? 'flagged' : 'hidden';
+        cell.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1) + ', ' + label);
+        cell.onclick = (e) => flagMode ? flag(e, r, c) : click(r, c);
         cell.oncontextmenu = (e) => flag(e, r, c);
         cell.addEventListener("touchstart", (e) => onTouchStart(e, r, c), { passive: true });
         cell.addEventListener("touchend", (e) => onTouchEnd(e, r, c), { passive: true });
+        cell.addEventListener("touchcancel", onTouchEnd, { passive: true });
+        cell.addEventListener("touchmove", onTouchEnd, { passive: true });
         board.appendChild(cell);
       }
   }
 
   // Read-only QA hook used by the automated game checks (not linked in the UI).
   window.__minesweeperDebug = () => ({
-    rows, cols, mineCount, gameState,
+    rows, cols, mineCount, gameState, noGuess,
     grid: grid.map((r) => [...r]),
     revealed: revealed.map((r) => [...r]),
   });
 
+  document.querySelectorAll("[data-difficulty]").forEach(button => {
+    button.onclick = () => setDiff(button.dataset.difficulty);
+  });
+  for (const mode of ['no-guess','classic']) {
+    document.getElementById(mode).onclick = () => {
+      if (noGuess === (mode === 'no-guess')) return;
+      noGuess = !noGuess;
+      newGame();
+    };
+  }
+  document.getElementById('new-board').onclick = newGame;
+  document.getElementById('flag-mode').onclick = event => {
+    flagMode = !flagMode;
+    event.currentTarget.setAttribute('aria-pressed', String(flagMode));
+  };
   newGame();
 </script>
 </div>
