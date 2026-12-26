@@ -11,6 +11,7 @@
 - [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle, block puzzle torture
 - [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
 - [Blog](https://tappzo.com/blog/): guides and lists
+- [Block Puzzle Torture Friendly](https://tappzo.com/games/block-puzzle-torture/friendly/) — play the no-cutting fan mode with a step-by-step guide to all eight trays
 - [Minesweeper Pattern Trainer](https://tappzo.com/tools/minesweeper-pattern-trainer/) — six drills with explanations and a checker for one hidden row
 - [Cribbage Scorer](https://tappzo.com/tools/cribbage-scorer/): free hand and crib score calculator with a full breakdown
 - [About](https://tappzo.com/about/): how the hub works and open-source attribution

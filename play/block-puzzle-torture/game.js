@@ -75,7 +75,9 @@ function getPiece(id) {
 }
 
 const undo = [];
-const saveKey = 'tappzo:block-puzzle:v1';
+// Practice on the dedicated page must never replace the main game's saved run.
+const friendlyOnly = new URLSearchParams(location.search).get('entry') === 'friendly';
+const saveKey = friendlyOnly ? 'tappzo:block-puzzle:friendly:v1' : 'tappzo:block-puzzle:v1';
 const levels = $('#levels');
 const spare = () => spareCells(state.board, state.pieces);
 const mode = () => state.seed ? 'daily' : state.mode;
@@ -126,12 +128,19 @@ function launch(choice) {
       if (!['friendly', 'torture'].includes(saved.mode) || !Number.isInteger(saved.level)
           || saved.level < 1 || saved.level > LEVEL_COUNT) throw Error();
       if (![saved.levelStartScore, saved.levelStartCuts].every(Number.isInteger)) throw Error();
+      if (friendlyOnly && saved.mode !== 'friendly') throw Error();
       choice = saved.mode;
     } catch {
+      if (friendlyOnly) {
+        launch('friendly');
+        toast('Save unavailable. Starting at level 1.');
+        return;
+      }
       overlayText.textContent = 'Save unavailable. Choose a mode to play.';
       return;
     }
   }
+  if (friendlyOnly) choice = 'friendly';
   const date = document.documentElement.dataset.daily || new Date().toISOString().slice(0, 10);
   state.seed = choice === 'daily' ? Number(date.replaceAll('-', '')) : 0;
   state.mode = choice === 'friendly' ? 'friendly' : 'torture';
@@ -537,6 +546,7 @@ function showWin() {
   fineprint.hidden = true;
   overlaySecondary.hidden = false;
   if (final) {
+    overlaySecondary.hidden = friendlyOnly;
     overlayPrimary.textContent = state.seed ? 'Replay' : 'Play again';
     overlayPrimary.onclick = () => startRun(state.seed ? state.level : 1);
     overlaySecondary.textContent = state.seed ? 'Modes' : 'Change mode';
@@ -959,7 +969,7 @@ $('#menu').onclick = () => {
     state.status = 'playing';
     emit('resume');
   };
-  overlaySecondary.hidden = false;
+  overlaySecondary.hidden = friendlyOnly;
   overlaySecondary.textContent = 'Change mode';
   overlaySecondary.onclick = () => {
     levels.hidden = true;
@@ -1049,3 +1059,4 @@ window.__blockPuzzle = {
 
 syncModeButtons();
 showStart();
+if (friendlyOnly) document.documentElement.dataset.friendlyReady = 'true';
