@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Wickbound — Tappzo</title>
+  <meta name="description" content="Carry a little flame through nine rooms. Play two cards, double the third and relight the bell tower in Wickbound.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://tappzo.com/play/wickbound/">
+  <link rel="icon" href="art/actor-10.webp">
+  <link rel="stylesheet" href="game.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+<main id="game">
+  <header>
+    <button id="deck" aria-label="View deck and relics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 2 6l4 15 4-1M9 5l10-2 3 15-10 2zM15 9l3 2-2 3-2-2z"/></svg><span>Deck</span></button>
+    <div class="title"><div><b id="area"></b><span id="room"></span></div><div id="track" aria-label="Room progress"></div></div>
+    <div class="actions"><button id="sound" aria-label="Toggle sound"></button>
+    <button id="pause" aria-label="Pause and menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button></div>
+  </header>
+  <section id="battle" aria-label="Battleground">
+    <canvas id="scene" aria-label="Candle knight in battle"></canvas>
+    <div id="intent"></div>
+    <div id="guard"></div>
+    <div id="announcement" aria-live="polite"></div>
+    <div class="life"><b>Wick</b><div class="meter" id="health"></div></div>
+    <div class="enemy"><b id="name"></b><div class="meter" id="bar"></div></div>
+  </section>
+  <section id="table" aria-label="Hand">
+    <div class="heading"><i></i><h1>Play 2 <em>✦</em> Keep 1</h1><i></i></div>
+    <div id="hand"></div>
+    <div id="hint" role="status"></div>
+    <button class="primary" id="play" disabled>Select two cards</button>
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="heading"></dialog>
+<noscript>Turn on JavaScript to play Wickbound.</noscript>
+</body>
+</html>

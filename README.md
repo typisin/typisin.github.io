@@ -4,7 +4,7 @@ Play free browser games online: classic card and board games, original arcade, p
 
 **Play:** [https://tappzo.com/](https://tappzo.com/)
 
-- 23 games: Solitaire, FreeCell, Blackjack, Checkers, Connect Four, Reversi, 2048, Minesweeper, Sudoku, Sliding Puzzle, Tic Tac Toe, Pong, Vertical Platformer, Sky Jump, Tower Defense, Castle Defense, Hearts, Cribbage, AI or Human, Prompt Guess, AI Trivia, AI Word, and the fan-made Block Puzzle Torture.
+- Play 25 games including [Wickbound](https://tappzo.com/games/wickbound/), Solitaire, FreeCell, FreeCell 2 Decks, Blackjack, Checkers, Connect Four, Reversi, 2048, Minesweeper, Sudoku, Sliding Puzzle, Tic Tac Toe, Pong, Vertical Platformer, Sky Jump, Tower Defense, Castle Defense, Hearts, Cribbage, AI or Human, Prompt Guess, AI Trivia, AI Word, and the fan-made Block Puzzle Torture.
 - Original guides and game notes on the [Tappzo blog](https://tappzo.com/blog/).
 - Free tools: [Cribbage Scorer](https://tappzo.com/tools/cribbage-scorer/) — a hand and crib score calculator.
 - Playable on desktop and mobile; every game page has a fullscreen button.
