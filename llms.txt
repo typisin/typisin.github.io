@@ -4,8 +4,9 @@
 
 ## Main pages
 - [Home](https://tappzo.com/): browser games hub
-- [Daily Games](https://tappzo.com/daily-games/) — shared daily challenges for 2048 Snake, Wickbound and Block Puzzle Torture
-- [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview five free games and generate responsive iframe code
+- [Daily Games](https://tappzo.com/daily-games/) — shared daily challenges for Gomoku, 2048 Snake, Wickbound and Block Puzzle Torture
+- [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview six free games and generate responsive iframe code
+- [Gomoku Online](https://tappzo.com/games/gomoku/) — freestyle five in a row on a 15×15 board, four computer levels, same-screen two-player games and daily puzzles
 - [Wickbound](https://tappzo.com/games/wickbound/): original solo roguelike card game with a nine-room adventure and daily challenge
 - [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games
 - [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, freecell 2 decks, blackjack, checkers, connect four, reversi, hearts, cribbage
@@ -13,7 +14,7 @@
 - [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
 - [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, 2048 Snake, minesweeper, sudoku, sliding puzzle, block puzzle torture
 - [2048 Snake](https://tappzo.com/games/2048-snake/) — steer a jelly snake through a 9×10 grid, merge equal numbers and choose power-ups to reach 2048
-- [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
+- [2 Player Games](https://tappzo.com/categories/two-player/): Gomoku, Tic Tac Toe and Pong
 - [Blog](https://tappzo.com/blog/): guides and lists
 - [Block Puzzle Torture Friendly](https://tappzo.com/games/block-puzzle-torture/friendly/) — play the no-cutting fan mode with a step-by-step guide to all eight trays
 - [Minesweeper Pattern Trainer](https://tappzo.com/tools/minesweeper-pattern-trainer/) — six drills with explanations and a checker for one hidden row
@@ -30,6 +31,7 @@
 - [AI Word](https://tappzo.com/games/ai-word/)
 
 ## Guides
+- [How to Win at Gomoku](https://tappzo.com/blog/gomoku-strategy/) — play two examples of open fours and double threats
 - [Solitaire Rules](https://tappzo.com/blog/solitaire-rules/): how to play Klondike, turn one vs turn three, empty columns and winnable deals
 - [Cribbage Rules](https://tappzo.com/blog/cribbage-rules/): how to play cribbage for 2-4 players
 - [3 Player Cribbage Rules](https://tappzo.com/blog/3-player-cribbage-rules/) — follow one deal through discards, Go, pegging and the show
