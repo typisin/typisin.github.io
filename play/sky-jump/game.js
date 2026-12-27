@@ -502,5 +502,9 @@
   updateSound();
   resizeView();
   reset();
+  modes.inert = false;
+  soundBtn.disabled = false;
+  startBtn.textContent = 'Start climb';
+  startBtn.disabled = false;
   requestAnimationFrame(loop);
 })();

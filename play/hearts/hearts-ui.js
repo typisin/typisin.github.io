@@ -274,6 +274,8 @@ function startNewGame() {
 }
 
 startButton.addEventListener('click', showGame);
+startButton.textContent = 'Play Game';
+startButton.disabled = false;
 newGameButton.addEventListener('click', startNewGame);
 
 handEl.addEventListener('click', (event) => {

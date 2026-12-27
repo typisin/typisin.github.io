@@ -48,7 +48,8 @@
   #modes button[aria-pressed=true] { background:#213953; color:#aafff0 }
   #modes #hard[aria-pressed=true] { background:#5a263d; color:#ffccd1 }
   #startBtn { display:flex; align-items:center; justify-content:center; gap:20px; padding:14px 28px; min-width:240px; font-size:16px; font-weight:850; color:#052131; background:var(--ice); box-shadow:0 5px 26px #34edd935; border-radius:12px }
-  #startBtn:after { content:"➜"; font-size:18px }
+  #startBtn:enabled:after { content:"➜"; font-size:18px }
+  #startBtn:disabled { cursor:progress; opacity:.75 }
   #startBtn:hover { background:#bcfff5 }
   .overlay:not(.intro) #startBtn { margin-top:20px }
   #records { display:flex; gap:24px; font-size:11px; font-weight:600; color:var(--muted); margin-top:18px }
@@ -98,7 +99,7 @@
 </div>
 <div class="controls">
   <span id="charge" hidden></span>
-  <button id="sound" class="icon" aria-label="Game audio" title="Game audio (M)" aria-pressed="true">
+  <button id="sound" class="icon" aria-label="Game audio" title="Game audio (M)" aria-pressed="true" disabled>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/><path class="muted" d="M16 9L22 15M16 15L22 9"/></svg>
   </button>
   <button class="icon" id="pause" aria-label="Pause game" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
@@ -111,11 +112,11 @@
   <div class="eyebrow" id="eyebrow">Orbital ascent &nbsp;/&nbsp; 100 m</div>
   <h1 id="overlayTitle">Sky <span>Jump</span></h1>
   <p id="overlayText">Drag or use ← → to outrun the red surge. Hit glowing centers to build Fever.</p>
-  <div id="modes" role="group" aria-label="Difficulty">
+  <div id="modes" role="group" aria-label="Difficulty" inert>
     <button id="rush" aria-pressed="true">Rush</button>
     <button id="hard" aria-pressed="false">Overdrive</button>
   </div>
-  <button id="startBtn">Start climb</button>
+  <button id="startBtn" disabled>Loading…</button>
   <div id="records" hidden>
     <span><strong id="best"></strong>Best height</span>
     <span><strong id="bestScore"></strong>Top score</span>
@@ -125,6 +126,6 @@
 </div>
 <script src="sound.js"></script>
 <script src="scene.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=ready1"></script>
 </body>
 </html>
