@@ -253,6 +253,7 @@ function renderActions() {
     actionsEl.innerHTML = '<button class="btn" type="button" data-action="next-hand">Next hand</button>';
   } else if (game.phase === 'gameOver') {
     actionsEl.innerHTML = '<button class="btn" type="button" data-action="play-again">Play again</button>';
+    window.tappzoEmbedReturn?.(actionsEl);
   } else {
     actionsEl.innerHTML = '';
   }

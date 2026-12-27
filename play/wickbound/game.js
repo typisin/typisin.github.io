@@ -322,6 +322,9 @@ function time() {
   const secs = Math.floor(state.elapsed/1000);
   return Math.floor(secs/60) + ':' + String(secs%60).padStart(2,'0');
 }
+function runStats() {
+  return state.turns + (state.turns === 1 ? ' turn' : ' turns') + ' · ' + time();
+}
 
 function panel(title, description, content, image) {
   modal.innerHTML = (image ? '<img class="sigil" src="' + art(image) + '" alt="">' : '') +
@@ -373,13 +376,14 @@ function show() {
     option('heal',face(5),'Rest','Recover up to 6 HP.') + option('forge',face(10),'Forge','Add 2 to every value on one card.'),10);
   panel(s.phase === 'won' ? 'The bells ring again' : 'The wick went dark',
     (s.phase === 'won' ? 'You brought the flame home with '+s.hp+' HP.' : foes[s.foe].name+' stopped you.') +
-    ' · '+s.turns+' turns · '+time(),button('again',s.day?'Retry daily':'New adventure',true) +
+    ' · '+runStats(),button('again',s.day?'Retry daily':'New adventure',true) +
     button('switch',s.day?'Adventure':'Daily challenge') + '<div class="menu">'+button('journal','Bestiary') + button('share','Copy result') + '</div><p id="feedback" role="status"></p>', s.phase === 'won' ? 10 : s.foe);
+  window.tappzoEmbedReturn?.(modal);
 }
 async function copyResult() {
   const s = state;
   const result = 'Wickbound · ' + (s.day || 'Adventure') + ' · ' + (s.phase==='won'?'Cleared':'Fell in room '+s.room) +
-    ' · '+s.turns+' turns · '+time()+' · '+s.hp+' HP\n'+s.relics.map(i=>relics[i].name).join(' + ')+'\nhttps://tappzo.com/games/wickbound/';
+    ' · '+runStats()+' · '+s.hp+' HP\n'+s.relics.map(i=>relics[i].name).join(' + ')+'\nhttps://tappzo.com/games/wickbound/';
   const feedback = $('feedback');
   try { await navigator.clipboard.writeText(result); feedback.textContent = 'Result copied.'; }
   catch {

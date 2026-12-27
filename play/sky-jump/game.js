@@ -116,6 +116,7 @@
   };
 
   function showGame(playing) {
+    overlay.querySelector('[data-embed-return]')?.remove();
     hud.hidden = touch.hidden = chargeEl.hidden = pauseBtn.hidden = !playing;
     overlay.hidden = playing;
     overlay.classList.toggle('intro', state === 'ready');
@@ -328,6 +329,7 @@
         run.longest < 3 ? 'Stay ahead of the surge. Three perfect landings unlock Fever.' :
         'Can you land a ' + (bestChain + 1) + ' combo?');
     startBtn.textContent = won ? 'Keep going' : 'Try again';
+    window.tappzoEmbedReturn?.(overlay);
     startBtn.focus({preventScroll:true});
   }
 
@@ -339,7 +341,7 @@
       if (!e.repeat) soundBtn.click();
       return;
     }
-    if (e.target instanceof HTMLButtonElement && [' ', 'Enter'].includes(e.key)) {
+    if ((e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) && [' ', 'Enter'].includes(e.key)) {
       if (e.repeat) e.preventDefault();
       return;
     }
