@@ -30,8 +30,23 @@ export function field(adjacent, mines, start, random) {
 }
 
 export function solvable(adjacent, mines, start, open) {
+  const seen = new Int8Array(adjacent.length).fill(-2);
+  seen[start] = open(start);
+  if (seen[start] < 0) throw new Error('Invalid opening');
+  return deduce(adjacent, mines, seen, open);
+}
+
+// Hints use only public clues. All covered cells (even player flags) start unknown.
+// No oracle is supplied, so the solver stops at its first provably safe move.
+export function nextHint(adjacent, mines, visible) {
+  const seen = Int8Array.from(visible, clue => clue < 0 ? -2 : clue);
+  const result = deduce(adjacent, mines, seen);
+  return typeof result === 'object' ? result : null;
+}
+
+function deduce(adjacent, mines, seen, open) {
   const size = adjacent.length;
-  const seen = new Int8Array(size).fill(-2); // -2 hidden, -1 deduced mine, 0..8 visible clue
+  // -2 hidden, -1 deduced mine, 0..8 visible clue
   const pending = [];
   const queued = new Uint8Array(size);
   let opened = 0, flags = 0;
@@ -40,6 +55,11 @@ export function solvable(adjacent, mines, start, open) {
       pending.push(i);
       queued[i] = 1;
     }
+  }
+  function hint(target, clues) {
+    const proven = new Set();
+    for (const i of clues) for (const j of adjacent[i]) if (seen[j] === -1) proven.add(j);
+    return { target, clues, proven: [...proven] };
   }
   function mark(i, mine) {
     if (seen[i] !== -2) return;
@@ -53,7 +73,10 @@ export function solvable(adjacent, mines, start, open) {
     }
     for (const j of adjacent[i]) queue(j);
   }
-  mark(start, false);
+  for (let i = 0; i < size; i++) if (seen[i] >= 0) {
+    opened++;
+    queue(i);
+  }
   while (true) {
     while (pending.length) {
       const i = pending.pop();
@@ -64,10 +87,14 @@ export function solvable(adjacent, mines, start, open) {
         else if (seen[j] === -1) need--;
       }
       if (unknown && (need === 0 || need === unknown)) {
-        for (const j of adjacent[i]) mark(j, need !== 0);
+        for (const j of adjacent[i]) {
+          if (!open && need === 0 && seen[j] === -2) return hint(j, [i]);
+          mark(j, need !== 0);
+        }
       }
     }
-    if (opened === size - mines || flags === mines) return true;
+    if (opened === size - mines) return true;
+    if (flags === mines) return open ? true : hint(seen.indexOf(-2), []);
 
     // If clue A's hidden neighbors are a subset of B's, subtract A's
     // remaining mines. An empty or full difference proves the extra cells.
@@ -77,13 +104,16 @@ export function solvable(adjacent, mines, start, open) {
       const cells = adjacent[i].filter(j => seen[j] === -2);
       if (cells.length) groups.set(i, { cells, need: seen[i] - adjacent[i].filter(j => seen[j] === -1).length });
     }
-    for (const a of groups.values()) {
+    for (const [key, a] of groups) {
       for (const i of adjacent[a.cells[0]]) {
         const b = groups.get(i);
         if (!b || b.cells.length <= a.cells.length || !a.cells.every(j => b.cells.includes(j))) continue;
         const needed = b.need - a.need;
         if (needed === 0 || needed === b.cells.length - a.cells.length) {
-          for (const j of b.cells) if (!a.cells.includes(j)) mark(j, needed !== 0);
+          for (const j of b.cells) if (!a.cells.includes(j)) {
+            if (!open && needed === 0 && seen[j] === -2) return hint(j, [key, i]);
+            mark(j, needed !== 0);
+          }
         }
       }
     }

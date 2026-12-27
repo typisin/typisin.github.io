@@ -53,7 +53,17 @@
   .ms-modes button, #flag-mode { background: #24314b; padding: 8px 14px; border: 1px solid #496080; border-radius: 11px; color: #dfebff; min-height: 40px; font-size: 14px; font-weight: 700 }
   .ms-modes button[aria-pressed=true] { background: #b4f7cc; color: #092e25; border-color: #9bf0c0 }
   #flag-mode[aria-pressed=true] { color: #182238; background: #ffe092 }
-  .ms-actions { display: flex; flex-wrap: wrap; gap: 8px }
+  .ms-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+  #explain { color: #062f29; background: #a8f7d5; border: 1px solid #77e5bf; border-radius: 11px; font: inherit; font-weight: 700; font-size: 14px; padding: 8px 12px; min-height: 40px; cursor: pointer }
+  #explain:disabled { opacity: .55; cursor: default }
+  #status { max-width: 48ch; }
+  #board .cell.hint-target { background: #a8f7d5; color: #062f29; border-color: white; box-shadow: inset 0 -3px #4dcd99 }
+  #board .cell.hint-clue { box-shadow: inset 0 0 0 2px #fff3a4; color: white }
+  #board .cell.hint-mine { box-shadow: inset 0 0 0 2px #ff985f }
+  @media(max-width: 420px) {
+    #game-wrapper .ms-actions { gap: 5px }
+    #game-wrapper .ms-actions button { padding: 8px 7px; min-height: 40px; font-size: 12px }
+  }
   #game-wrapper button:focus-visible { outline: 3px solid #fff29c; outline-offset: 2px }
   #game-wrapper .flag-hint { color: #edf2ff; font-size: 12px }
   #game-wrapper .cell { padding: 0; font-size: clamp(13px,calc(var(--cell-size) * .54),18px) }
@@ -304,6 +314,7 @@
 <div class="ms-actions">
 <button type="button" class="play-btn" id="new-board">New game</button>
 <button type="button" id="flag-mode" aria-pressed="false">Flag mode</button>
+<button type="button" id="explain" hidden disabled>Explain move</button>
 </div>
 <div id="status" role="status"></div>
 <p class="flag-hint">Tap to open · Right-click or hold to flag</p>
@@ -353,7 +364,9 @@
 </details>
 </div>
 <script type="module">
-  import { generateBoard } from './logic.js';
+  import { generateBoard, neighbors, nextHint } from './logic.js?v=explain1';
+  const explain = document.getElementById('explain');
+  const status = document.getElementById('status');
   let noGuess = new URLSearchParams(location.search).get('mode') === 'no-guess';
   let flagMode = false;
   const DIFFS = {
@@ -451,7 +464,7 @@
   }
 
   function click(r, c) {
-    if (gameState === "over" || gameState === "win" || flagged[r][c]) return;
+    if (gameState === "over" || gameState === "win" || flagged[r][c] || revealed[r][c]) return;
     if (gameState === "idle") {
       const board = generateBoard(cols, rows, mineCount, r * cols + c, noGuess);
       if (!board) {
@@ -459,8 +472,7 @@
         return;
       }
       grid = board;
-      document.getElementById("status").textContent = noGuess
-        ? "Logic checked. Count the hidden neighbors." : "Find all the safe squares.";
+      status.textContent = "Find all the safe squares.";
       gameState = "playing";
       document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'move', sweep: noGuess ? 'logic' : 'classic' } }));
       startTime = Date.now();
@@ -525,6 +537,9 @@
   }
 
   function render() {
+    explain.hidden = !noGuess;
+    explain.disabled = gameState !== 'playing';
+    if (noGuess && gameState === 'playing') status.textContent = 'Logic checked. Choose Explain move for a safe square.';
     const board = document.getElementById("board");
     board.innerHTML = "";
     for (let r = 0; r < rows; r++)
@@ -557,6 +572,32 @@
       }
   }
 
+  explain.onclick = () => {
+    if (!noGuess || gameState !== 'playing') return;
+    const visible = revealed.flatMap((row, r) => row.map((shown, c) => shown ? grid[r][c] : -2));
+    const move = nextHint(neighbors(cols, rows), mineCount, visible);
+    if (!move) {
+      status.textContent = 'No safe move proved from the visible clues yet.';
+      return;
+    }
+    const {target, clues, proven} = move;
+    const cells = document.getElementById('board').children;
+    const r = Math.floor(target / cols), c = target % cols;
+    const targetCell = cells[target];
+    for (const i of clues) cells[i].classList.add('hint-clue');
+    for (const i of proven) cells[i].classList.add('hint-mine');
+    targetCell.classList.add('hint-target');
+    targetCell.setAttribute('aria-label', 'Row ' + (r+1) + ', column ' + (c+1) + ', safe' + (flagged[r][c] ? ', flagged' : ''));
+    if (!flagged[r][c]) targetCell.textContent = '✓';
+    const reason = clues.length === 0 ? 'All mines are accounted for.'
+      : clues.length === 2 ? 'The outlined clues need the same number of mines in their shared cells. The extra cell is safe.'
+      : visible[clues[0]] === 0 ? 'A blank touches no mines.'
+      : 'The outlined ' + visible[clues[0]] + ' already touches all its mines (orange).';
+    const advice = flagged[r][c] ? ' Remove its flag first.' : flagMode ? ' Switch off flag mode to open it.' : '';
+    status.textContent = reason + ' Safe at row ' + (r+1) + ', column ' + (c+1) + '.' + advice;
+    targetCell.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+  };
+
   // Read-only QA hook used by the automated game checks (not linked in the UI).
   window.__minesweeperDebug = () => ({
     rows, cols, mineCount, gameState, noGuess,
@@ -578,6 +619,7 @@
   document.getElementById('flag-mode').onclick = event => {
     flagMode = !flagMode;
     event.currentTarget.setAttribute('aria-pressed', String(flagMode));
+    if (document.querySelector('.hint-target')) explain.click();
   };
   newGame();
 </script>

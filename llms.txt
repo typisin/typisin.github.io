@@ -29,6 +29,7 @@
 ## Guides
 - [Solitaire Rules](https://tappzo.com/blog/solitaire-rules/): how to play Klondike, turn one vs turn three, empty columns and winnable deals
 - [Cribbage Rules](https://tappzo.com/blog/cribbage-rules/): how to play cribbage for 2-4 players
+- [3 Player Cribbage Rules](https://tappzo.com/blog/3-player-cribbage-rules/) — follow one deal through discards, Go, pegging and the show
 - [Cribbage Score Chart](https://tappzo.com/blog/cribbage-scoring-chart/): scoring cheat sheet and printable score sheet
 - [Hearts Rules](https://tappzo.com/blog/hearts-rules/): how to play hearts for 3-4 players
 - [Minesweeper Rules](https://tappzo.com/blog/minesweeper-rules/): numbers, patterns and winning tips
