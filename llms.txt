@@ -4,6 +4,8 @@
 
 ## Main pages
 - [Home](https://tappzo.com/): browser games hub
+- [Daily Games](https://tappzo.com/daily-games/) — shared daily challenges for 2048 Snake, Wickbound and Block Puzzle Torture
+- [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview five free games and generate responsive iframe code
 - [Wickbound](https://tappzo.com/games/wickbound/): original solo roguelike card game with a nine-room adventure and daily challenge
 - [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games
 - [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, freecell 2 decks, blackjack, checkers, connect four, reversi, hearts, cribbage

@@ -152,3 +152,33 @@ body{margin:0;min-height:100%;display:grid;place-items:center;color:white;backgr
  #jelly-serpent .choices button{padding-inline:.5cqw}
  #jelly-serpent .option small{font-size:11.8px}
 }
+
+/* Daily HUD, end-of-run controls and a portrait print preview */
+#jelly-serpent[data-day] .mark{display:grid;gap:1.4cqw;letter-spacing:-.19cqw;font-size:5.35cqw;transform:none}
+#jelly-serpent[data-day] .mark:before{display:none}
+#jelly-serpent[data-day] .mark b{font-weight:1000;transform:skewX(-8deg);white-space:nowrap}
+#jelly-serpent[data-day] .mark i{font-size:.85em;letter-spacing:-.1cqw}
+#jelly-serpent .mark small{font:750 max(11px,3.1cqw)/1.1 var(--font);text-shadow:none;letter-spacing:0;color:#bdf8ff}
+#jelly-serpent .mark small.ahead{color:var(--mint)}
+#jelly-serpent .dialog{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+#jelly-serpent .compare,#jelly-serpent #inviteStatus:not(:empty){font-size:max(12px,3.6cqw);color:#cfff87}
+#jelly-serpent #inviteStatus:not(:empty){padding-top:2cqw}
+#jelly-serpent #inviteStatus input{max-width:100%;user-select:text;-webkit-user-select:text}
+#jelly-serpent .result-actions{display:grid;grid-template-columns:1.45fr 1fr;gap:2cqw}
+#jelly-serpent .result-actions button{font-size:max(12px,3.75cqw);padding-inline:1cqw}
+#jelly-serpent .invite{color:#192945;background:linear-gradient(#b7faff,#6edbff);box-shadow:0 3px #4788ba}
+#jelly-serpent .dialog.preview{display:grid;grid-template-columns:100%;justify-items:center;align-items:center}
+#jelly-serpent .preview canvas{width:min(100%,57dvh);height:auto;border-radius:3cqw;box-shadow:0 3px 12px #10132e99;touch-action:auto}
+#jelly-serpent .card-controls{width:100%;display:flex;gap:2cqw}
+#jelly-serpent .card-controls h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(min-aspect-ratio:6/5) and (min-width:500px){
+ #jelly-serpent[data-day] .mark{text-align:center;gap:1cqw;font-size:4.5cqw;margin-bottom:1.1cqw}
+ #jelly-serpent .mark small,#jelly-serpent .compare,#jelly-serpent #inviteStatus:not(:empty){font-size:max(12px,2cqw)}
+ #jelly-serpent .dialog .summary{padding:1cqw 2cqw;gap:2cqw;margin:1cqw 0}
+ #jelly-serpent .summary>svg{width:8cqw}
+ #jelly-serpent .result-actions button{font-size:max(13px,2.1cqw)}
+ #jelly-serpent .dialog.preview{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:3cqw}
+ #jelly-serpent .preview canvas{width:min(100%,56dvh);border-radius:1.7cqw}
+ #jelly-serpent .card-controls{display:block}
+ #jelly-serpent .card-controls h2{position:static;clip-path:none;width:auto;height:auto;overflow:visible;font-size:min(3.5cqw,28px)}
+}

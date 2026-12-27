@@ -1,5 +1,6 @@
 import { makeSerpentAudio } from './audio.js';
-import { initial, openPath, validRun } from './state.js';
+import { initial, dailyInitial, isDay, openPath, spawnFood, validRun } from './state.js?v=daily1';
+import { drawScoreCard } from './score-card.js';
 
 const root=document.getElementById('jelly-serpent'), $=s=>root.querySelector(s);
 
@@ -16,7 +17,17 @@ const root=document.getElementById('jelly-serpent'), $=s=>root.querySelector(s);
  const dirs=[[-1,0],[0,-1],[0,1],[1,0]];
 const field=$('.field'),board=$('#js-board'),steer=$('.steer'),veil=$('.veil'),dialog=$('.dialog'),audio=makeSerpentAudio();
 
-let s=initial(),sound=true,music=false,lite=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const query=new URLSearchParams(location.search),date=query.get('daily'),goal=query.get('score');
+const today=new Date().toISOString().slice(0,10);
+const day=date==='today'?today:isDay(date)&&date>='2026-12-27'&&date<=today?date:null;
+const target=day&&date===day&&/^(0|[1-9]\d{0,8})$/.test(goal)?Number(goal):null;
+const fresh=()=>day?dailyInitial(day):initial();
+const dayLabel=day&&new Date(day).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+if(day){
+ root.dataset.day=day;
+ $('.mark').innerHTML='<b>DAILY <i>'+dayLabel+'</i></b><small></small>';
+}
+let s=fresh(),sound=true,music=false,lite=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let busy=false,drag=null,steps=[],pauseNext=false,pointer=null,clock=0,action=null,lastDraw=-200,visible=true;
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1],near=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]));
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],has=(points,p)=>points.some(t=>same(t,p));
@@ -373,6 +384,11 @@ function dataset(){
 function refresh(){
  const v=$('#js-score'),best=$('#js-best'),old=Number(v.textContent);
  v.textContent=s.score;best.textContent=s.peak;
+ if(day){
+   const goalLabel=$('.mark small');
+   goalLabel.textContent=target===null?'Best '+Math.max(topScore,s.score):(s.score>target?'Beat ':'To beat ')+target;
+   goalLabel.classList.toggle('ahead',target!==null&&s.score>target);
+ }
  v.style.fontSize=s.score>9999?'4cqw':'';
  if(old<s.score)anim(v,[{scale:1.34,color:'#fff47a'},{scale:1}],265);
  $('#js-lvl').innerHTML=star+'Lv. '+s.lvl;
@@ -394,7 +410,8 @@ function refresh(){
  });
  hud();dataset();lastDraw=-500;
 }
-const saveKey='tappzo:2048-snake:v1';
+const classicKey='tappzo:2048-snake:v1',prefsKey='tappzo:2048-snake:prefs';
+const saveKey=day?'tappzo:2048-snake:daily:'+day:classicKey;
 const round=(action,level=s.lvl)=>document.dispatchEvent(new CustomEvent('tappzo:round',{detail:{action,level}}));
 function checkpoint(){
  topScore=Math.max(s.score,topScore);
@@ -402,34 +419,36 @@ function checkpoint(){
  try {localStorage.setItem(saveKey,JSON.stringify({game,sound,music,lite,topScore}))}
  catch {canSave=false}
 }
+function savePreferences(){
+ try {localStorage.setItem(prefsKey,JSON.stringify({sound,music,lite}))}catch{canSave=false}
+}
+function readSave(key){
+ try {return JSON.parse(localStorage.getItem(key))}catch(error){
+  if(!(error instanceof SyntaxError))canSave=false;
+  return null
+ }
+}
 function restore(){
- let data;
- try {data=JSON.parse(localStorage.getItem(saveKey))}catch{canSave=false}
- if(!data)return;
- if(Number.isSafeInteger(data.topScore)&&data.topScore>=0)topScore=data.topScore;
- if(typeof data.sound==='boolean')sound=data.sound;
- if(typeof data.music==='boolean')music=data.music;
- if(typeof data.lite==='boolean')lite=data.lite;
- if(validRun(data.game)){
+ const data=readSave(saveKey);
+ const prefs=readSave(prefsKey)??(day?readSave(classicKey):data);
+ if(Number.isSafeInteger(data?.topScore)&&data.topScore>=0)topScore=data.topScore;
+ if(typeof prefs?.sound==='boolean')sound=prefs.sound;
+ if(typeof prefs?.music==='boolean')music=prefs.music;
+ if(typeof prefs?.lite==='boolean')lite=prefs.lite;
+ if(validRun(data?.game,day)){
    s=data.game;
    if(s.mode==='pause')s.mode='play';
    if(s.turn&&s.mode==='play')s.tip='Resumed · Match '+s.body[0];
  }
  audio.set(sound,music);
+ if(day)checkpoint();
  modal();
 }
 document.addEventListener('tappzo:launch',()=>round(s.turn?'continue':'start'),{once:true});
 function spawn(){
- const free=[];
- for(let x=0;x<9;x++)for(let y=0;y<10;y++){
-    if(!noGo([x,y])&&!has(s.food,[x,y]))free.push([x,y]);
- }
- if(!free.length)return false;
- const candidates=free.filter(p=>!steps.length||dist(p,headPos())>steps.length);
- const set=candidates.length?candidates:free;
- const cell=set[Math.floor(Math.random()*set.length)];
- let n=Math.random()<.41||!s.food.some(f=>f[2]===s.body[0])?s.body[0]:2**(1+Math.floor(Math.random()*Math.max(2,Math.log2(s.peak)-1)));
- const p=[...cell,n];s.food.push(p);births.push({p,time:clock});return true;
+ const p=spawnFood(s,steps);
+ if(!p)return false;
+ births.push({p,time:clock});return true;
 }
 function recharge(){
  if(s.skills.includes(2)&&!s.shield&&++s.recharge>=6){
@@ -586,12 +605,12 @@ async function choose(id,btn){
  refresh();wave(headPos(),bonuses[id][1],58);burst(headPos(),bonuses[id][1],16);
  await run(285,{kind:'release',id});
  if(id===1)await magnet();
- if(s.turn===1&&s.food.some(f=>same(f,[6,4])&&f[2]===32)&&id<3)s.tip=['Go right to blast 2 spikes','Magnet merged a 64!','Bubble ready · 1 safe crash'][id];
+ if(!day&&s.turn===1&&s.food.some(f=>same(f,[6,4])&&f[2]===32)&&id<3)s.tip=['Go right to blast 2 spikes','Magnet merged a 64!','Bubble ready · 1 safe crash'][id];
  await settle()
 }
 function pulseFood(target){wave(target,'#83ffce');burst(target,'#82ffcf')}
 function restart(){
- stopInput();busy=false;pauseNext=false;fx=[];s=initial();round('start');runTitle='';births=[];crumbs=[];audio.suspend(false);tone('resume');
+ stopInput();busy=false;pauseNext=false;fx=[];s=fresh();round('start');runTitle='';births=[];crumbs=[];audio.suspend(false);tone('resume');
  modal();refresh();checkpoint();draw(clock)
 }
 function pause(){
@@ -607,15 +626,65 @@ function button(label,cmd,fn,cls='action',parent=dialog){
  const b=document.createElement('button');b.type='button';b.className=cls;b.innerHTML=label;b.dataset.cmd=cmd;
  b.onclick=()=>{audio.unlock();fn(b)};parent.append(b);return b
 }
+function shareResult(){
+ const invite=new CustomEvent('tappzo:snake-share',{cancelable:true,detail:{score:s.score,peak:s.peak}});
+ if(!document.dispatchEvent(invite))return;
+ // Direct play without the site's share handler.
+ const url=new URL('/games/2048-snake/',location.origin);
+ if(day)url.search='?daily='+day+'&via=friend&score='+s.score;
+ const input=document.createElement('input');
+ input.readOnly=true;input.value=url.href;input.setAttribute('aria-label','Copy game link');
+ $('#inviteStatus').replaceChildren('Copy this link ',input);input.select();
+}
+function backToResult(){
+ modal();$('[data-cmd=card]').focus({preventScroll:true})
+}
+function showCard(){
+ const {score,peak,maxChain,turn}=s;
+ const card=drawScoreCard({day,score,peak,maxChain,turn,won:s.mode==='won',best:Math.max(topScore,score)});
+ card.setAttribute('role','img');
+ card.setAttribute('aria-label','2048 Snake '+(day||'Classic')+' · Score '+score+' · Peak '+peak+' · Combo '+maxChain+' · Moves '+turn);
+ dialog.classList.add('preview');
+ dialog.innerHTML='<div class="card-controls"><h2 id="js-dialog-title">Score card</h2></div>';
+ dialog.prepend(card);
+ const controls=$('.card-controls');
+ const download=button('Save PNG','download',()=>{
+   const link=document.createElement('a');
+   link.download='2048-snake-'+(day||'classic')+'-'+score+'.png';
+   link.href=card.toDataURL('image/png');
+   link.click();
+   document.dispatchEvent(new Event('tappzo:snake-card'));
+ },'action main',controls);
+ button('Back','back',backToResult,'action',controls);
+ download.focus({preventScroll:true});
+ anim(card,[{scale:.9,rotate:'-4deg',opacity:.3},{scale:1,rotate:'0deg',opacity:1}],230)
+}
+function resultControls(){
+ const result=document.createElement('div');result.className='summary';
+ result.innerHTML=head+'<div><b>Peak '+s.peak+' · '+s.maxChain+'× combo</b><small>'+s.turn+' moves · Best '+Math.max(topScore,s.score)+'</small></div>';
+ dialog.append(result);
+ if(target!==null){
+   const delta=s.score-target;
+   const compare=document.createElement('div');compare.className='compare';
+   compare.textContent=delta>0?'You beat '+target+' by '+delta+'!':delta===0?'Tied at '+target+'!':(-delta+1)+' more to beat '+target;
+   dialog.append(compare);
+ }
+ const row=document.createElement('div');row.className='result-actions';dialog.append(row);
+ button(day?'Challenge a friend':'Share score','share',shareResult,'action invite',row);
+ button('Score card','card',showCard,'action',row);
+ const note=document.createElement('div');note.id='inviteStatus';note.setAttribute('role','status');dialog.append(note);
+}
 function modal(){
  const play=s.mode==='play';
+ dialog.classList.remove('preview');
  veil.hidden=play;
  for(const el of [$('.cap'),field,$('.detail'),steer])el.inert=!play;
  if(play){dialog.replaceChildren();return}
  const pick=s.mode==='pick',paused=s.mode==='pause',won=s.mode==='won';
  const title=pick?'Pick a power':paused?'Paused':won?'You made 2048!':'Run over';
  const sub=pick?(runTitle||'Energy full'):paused?'Make a 2048 block to win.':(won?'You win':s.tip)+' · Score '+s.score;
- dialog.innerHTML='<div class="tag">'+star+' LEVEL '+s.lvl+' '+star+'</div><h2 id="js-dialog-title">'+title+'</h2><div class="subtitle"></div>';
+ const label=day?'DAILY · '+dayLabel:'LEVEL '+s.lvl;
+ dialog.innerHTML='<div class="tag">'+star+' '+label+' '+star+'</div><h2 id="js-dialog-title">'+title+'</h2><div class="subtitle"></div>';
  dialog.querySelector('.subtitle').textContent=sub;
  if(pick){
    options().forEach((id,index)=>{
@@ -632,18 +701,15 @@ function modal(){
      if(!canSave)info.innerHTML+='<div>Saving is unavailable in this browser.</div>';dialog.append(info);
      const row=document.createElement('div');row.className='choices';dialog.append(row);
      const setting=(label,key,read,change)=>{
-       const btn=button(label,key,()=>{change();audio.set(sound,music);btn.setAttribute('aria-pressed',String(read()));refresh();checkpoint()},'setting',row);
+       const btn=button(label,key,()=>{change();audio.set(sound,music);savePreferences();btn.setAttribute('aria-pressed',String(read()));refresh();checkpoint()},'setting',row);
        btn.setAttribute('aria-pressed',String(read()))
      };
      setting('Sound','sound',()=>sound,()=>sound=!sound);
      setting('Music','music',()=>music,()=>music=!music);
      setting('Motion','motion',()=>!lite,()=>lite=!lite);
      button('Resume','resume',pause,'action main');
-   }else{
-     const result=document.createElement('div');result.className='summary';
-     result.innerHTML=head+'<div><b>Peak '+s.peak+' '+s.maxChain+'x combo</b><small>'+s.turn+' moves · Best '+Math.max(topScore,s.score)+'</small></div>';dialog.append(result)
-   }
-   button('New run','reset',restart,paused?'action':'action main');
+   }else resultControls();
+   button(day?'Retry this board':'New run','reset',restart,paused?'action':'action main');
  }
  anim(dialog,[{opacity:0,scale:.91,translate:'0 8px'},{opacity:1,scale:1,translate:'0 0'}],192);
  if(root.contains(document.activeElement))dialog.querySelector('button')?.focus({preventScroll:true});
@@ -681,7 +747,7 @@ $('.pause').onclick=pause;
 $('.audio').onclick=()=>{
  if(sound||music){lastSound=sound;lastMusic=music;sound=false;music=false}
  else{sound=lastSound||!lastMusic;music=lastMusic}
- audio.set(sound,music);tone('select');refresh();if(!busy)checkpoint()
+ audio.set(sound,music);savePreferences();tone('select');refresh();if(!busy)checkpoint()
 };
 const routeTo=goal=>openPath(s,goal);
 function getPoint(e){
@@ -762,7 +828,7 @@ window.addEventListener('keydown',e=>{
  if(i>=0&&s.mode==='play'){
    e.preventDefault();if(e.repeat)return;
    audio.unlock();beginHold(i,steer.children[i])
- }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();audio.unlock();pause()}
+ }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();audio.unlock();if(dialog.classList.contains('preview'))backToResult();else pause()}
  else if(s.mode==='pick'&&['1','2','3'].includes(e.key)&&!e.repeat){dialog.querySelectorAll('.option')[Number(e.key)-1]?.click()}
 });
 window.addEventListener('keyup',e=>{if(keys.includes(e.key))endHold()});
