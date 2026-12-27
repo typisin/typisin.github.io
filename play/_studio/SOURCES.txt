@@ -1,0 +1,9 @@
+Flags, names and regions selected from flag-icons 7.10.0 by Panayiotis Lipiridis.
+https://github.com/lipis/flag-icons — MIT, see flags/LICENSE.txt. Some labels simplified for play.
+
+Data selected from World Development Indicators, World Bank, CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Population, total (2023) https://data.worldbank.org/indicator/SP.POP.TOTL
+Surface area (square km, 2021) https://data.worldbank.org/indicator/AG.SRF.TOTL.K2
+Countries without a value for the selected metric are omitted from comparisons.
+Source series sampled on 2026-12-28. Geographic names and regional groupings are used for a quiz.

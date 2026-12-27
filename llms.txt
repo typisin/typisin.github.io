@@ -3,6 +3,7 @@
 > A free browser games hub with classic card and board games, original platformer and tower defense games, puzzle games and original AI mini games. No download and no sign-up.
 
 ## Main pages
+- [Quick Games](https://tappzo.com/categories/quick-games/): Imposter Game, Guess the Flag, Higher or Lower, Eyebrow Simulator and Word Chain
 - [Home](https://tappzo.com/): browser games hub
 - [Daily Games](https://tappzo.com/daily-games/) — shared daily challenges for Gomoku, 2048 Snake, Wickbound and Block Puzzle Torture
 - [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview six free games and generate responsive iframe code
