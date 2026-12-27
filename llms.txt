@@ -9,7 +9,8 @@
 - [Card & Board Games](https://tappzo.com/categories/card-games/): solitaire, freecell, freecell 2 decks, blackjack, checkers, connect four, reversi, hearts, cribbage
 - [Platformer Games](https://tappzo.com/categories/platformer/): vertical platformer and sky jump
 - [Tower Defense Games](https://tappzo.com/categories/tower-defense/): tower defense and castle defense
-- [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, minesweeper, sudoku, sliding puzzle, block puzzle torture
+- [Puzzle Games](https://tappzo.com/categories/puzzle/): 2048, 2048 Snake, minesweeper, sudoku, sliding puzzle, block puzzle torture
+- [2048 Snake](https://tappzo.com/games/2048-snake/) — steer a jelly snake through a 9×10 grid, merge equal numbers and choose power-ups to reach 2048
 - [2 Player Games](https://tappzo.com/categories/two-player/): tic tac toe and pong
 - [Blog](https://tappzo.com/blog/): guides and lists
 - [Block Puzzle Torture Friendly](https://tappzo.com/games/block-puzzle-torture/friendly/) — play the no-cutting fan mode with a step-by-step guide to all eight trays

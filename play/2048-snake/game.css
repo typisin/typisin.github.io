@@ -1,0 +1,154 @@
+html{color-scheme:dark;height:100%;background:#0a0d25}
+body{margin:0;min-height:100%;display:grid;place-items:center;color:white;background:
+ radial-gradient(ellipse at center,#404c91aa,transparent 69%),
+ radial-gradient(circle at 12px 8px,#adbcff3b 1px,transparent 1.4px) 0 0/71px 81px,
+ radial-gradient(circle at 31px 53px,#8bfef33b 1.4px,transparent 1.8px) 0 0/83px 103px,
+ linear-gradient(135deg,#122049,#0a102d 36%,#191443)}
+
+#jelly-serpent{--night:light-dark(#24234f,#161630);--deep:light-dark(#18183e,#10102b);--edge:light-dark(#6158a3,#4a4383);--mint:#bdff54;--pop:#ffe067;--muted:#c6c6ee;--round:26%;--font:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;position:relative;width:min(100%,400px);container-type:inline-size;margin:auto;isolation:isolate;background:radial-gradient(ellipse at 50% -20%,#51479a 0%,transparent 50%),var(--night);color:#fff;font:600 14px/1.35 var(--font);overflow:hidden;border-radius:23px;box-shadow:inset 0 0 0 1px #858bd357,0 6px 16px #10133721;user-select:none;-webkit-user-select:none;}
+#jelly-serpent *{box-sizing:border-box}
+#jelly-serpent button{border:0;color:inherit;font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#jelly-serpent [hidden]{display:none!important}
+#jelly-serpent svg{display:block;overflow:visible}
+#jelly-serpent .cap,#jelly-serpent .xp,#jelly-serpent .steer,#jelly-serpent .powers{display:flex;align-items:center}
+#jelly-serpent .cap{padding:3.4cqw 4cqw 1.8cqw;gap:3.2cqw}
+#jelly-serpent .mark{display:flex;flex:1;align-items:center;gap:1.3cqw;line-height:.82;letter-spacing:-.33cqw;transform:skewX(-9deg);font-size:6.7cqw;color:var(--pop);font-weight:1000;text-shadow:0 .7cqw #b65a32,0 1.1cqw #251544}
+#jelly-serpent .mark i{color:#ebffec;font:inherit;font-size:4.9cqw;letter-spacing:-.22cqw;text-shadow:0 .6cqw #358672,0 1cqw #211943}
+#jelly-serpent .count{display:grid;text-align:right;font-size:max(11px,3cqw);color:var(--muted);white-space:nowrap;gap:1px;font-weight:600}
+#jelly-serpent .count b{color:#fff;font-size:5.2cqw;font-variant-numeric:tabular-nums;font-weight:900;line-height:1.02}
+#jelly-serpent .count.high b{color:var(--pop)}
+#jelly-serpent .pause,#jelly-serpent .steer button{display:grid;place-items:center;background:linear-gradient(#565496,#393871);box-shadow:inset 0 1.5px #979bdf75,0 3px #100e32;border-radius:13px;width:44px;height:44px}
+#jelly-serpent button:active:not(:disabled){transform:translateY(2px);filter:brightness(1.13)}
+#jelly-serpent button:focus-visible{outline:3px solid #faff93;outline-offset:2px}
+#jelly-serpent .xp{gap:2.5cqw;margin:1cqw 4.4cqw 3cqw;font-size:max(12px,3.3cqw);font-weight:800;line-height:1.2}
+#jelly-serpent .xp>b{display:flex;align-items:center;gap:5px;color:#d8ff8a;white-space:nowrap}
+#jelly-serpent .xp svg{width:4.7cqw}
+#jelly-serpent .xp span{color:#e0e0ff;font-weight:650;white-space:nowrap}
+#jelly-serpent .track{display:flex;gap:3px;flex:1;overflow:hidden;border-radius:8px}
+#jelly-serpent .track i{flex:1;background:#12113290;height:8px}
+#jelly-serpent .track i.on{background:linear-gradient(#e1ff83,#87e343)}
+#jelly-serpent .field{position:relative;width:94%;margin:auto;aspect-ratio:9/10;border-radius:18px;box-shadow:0 0 0 2px var(--edge),0 4px 0 #0b092d, inset 0 0 30px #07082690;background:radial-gradient(ellipse at 48% 48%,#43408079,transparent 70%),var(--deep);overflow:hidden;touch-action:none}
+#jelly-serpent .detail{display:flex;align-items:center;text-align:center;color:#e5e1ff}
+#jelly-serpent .steer{padding:0 5cqw 4.5cqw;gap:2.6cqw}
+#jelly-serpent .steer button{flex:1;height:max(44px,12cqw);transition:filter .15s}
+#jelly-serpent .steer button:disabled{opacity:.42}
+#jelly-serpent .steer button.swipe{color:#234521;background:linear-gradient(#e7ff88,#a7ef43);box-shadow:inset 0 2px #f6ffcb,0 3px #5ba035}
+#jelly-serpent .steer svg{width:6.2cqw;min-width:20px}
+#jelly-serpent .powers{gap:1cqw;flex:none}
+
+#jelly-serpent .veil{position:absolute;inset:0;background:#0b092bd6;z-index:10;display:flex;align-items:center;justify-content:center;padding:4.5cqw;backdrop-filter:blur(4px)}
+#jelly-serpent .dialog{width:100%;padding:5.8cqw 4cqw 4.6cqw;background:radial-gradient(ellipse at top,#564395,transparent 60%),#29264e;border-radius:6cqw;box-shadow:inset 0 0 0 1px #a598f58a,0 7px #100e33;text-align:center}
+#jelly-serpent .tag{display:flex;align-items:center;gap:1.6cqw;justify-content:center;font-size:3.6cqw;font-weight:900;color:var(--pop);letter-spacing:.15cqw}
+#jelly-serpent .tag svg{width:5.6cqw}
+#jelly-serpent h2{font:900 6.9cqw/1.25 var(--font);margin:1.2cqw 0 1cqw;color:white}
+#jelly-serpent .subtitle{color:#dfdefd;font-size:max(12px,3.5cqw);font-weight:550;margin:0 0 4.3cqw}
+#jelly-serpent .option{display:flex;align-items:center;gap:3.2cqw;text-align:left;width:100%;padding:3.5cqw 3cqw;border-radius:4cqw;background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 19%,#24234c),#24234c);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--tone) 70%,#24234c),0 3px #181634;margin-top:2.8cqw}
+#jelly-serpent .option>svg{width:14cqw;flex:none;filter:drop-shadow(0 3px 3px #16012480)}
+#jelly-serpent .option b{display:block;font-size:max(15px,4.7cqw);color:var(--tone);margin-bottom:1cqw}
+#jelly-serpent .option small{display:block;font-size:max(12px,3.45cqw);line-height:1.46;color:#f0efff;font-weight:550}
+#jelly-serpent .option:hover{filter:brightness(1.17)}
+#jelly-serpent .action{width:100%;min-height:44px;margin-top:2.8cqw;border-radius:3cqw;padding:2.8cqw 2cqw;background:#514a88;box-shadow:0 3px #171536;font-size:4.2cqw;font-weight:800}
+#jelly-serpent .action.main{background:linear-gradient(#ddff86,#a0ef46);color:#1a382b;box-shadow:0 3px #57953e}
+#jelly-serpent .rules{font-size:max(12px,3.5cqw);text-align:left;line-height:1.65;font-weight:500;padding:3.3cqw 4cqw;border-radius:3cqw;background:#171637;margin-bottom:2cqw;color:#e8e9ff}
+#jelly-serpent .rules div+div{margin-top:1.6cqw}
+#jelly-serpent .rules b{color:var(--mint)}
+#jelly-serpent{--night:light-dark(#222454,#131836);--sky:#87eff6;max-width:540px;width:min(100%,58dvh);background:radial-gradient(ellipse at 10% 0%,#395085 0%,transparent 47%),radial-gradient(ellipse at 100% 40%,#3a2a77,transparent 58%),var(--night);box-shadow:inset 0 0 0 1px #7896e64f,0 6px 18px #10133726;touch-action:manipulation}
+#jelly-serpent .cap{gap:2.3cqw;padding:2.8cqw 3.6cqw 1.3cqw}
+#jelly-serpent .mark{position:relative;align-items:baseline;gap:.75cqw;letter-spacing:-.34cqw;font-size:7.4cqw;font-family:ui-rounded,"Arial Black",system-ui;color:#ffde62}
+#jelly-serpent .mark i{letter-spacing:-.33cqw;color:#d9ffab;text-shadow:0 .54cqw #339979,0 .89cqw #163751;font-size:5.3cqw}
+#jelly-serpent .mark:before{content:"";position:absolute;top:-1.6cqw;left:15.1cqw;width:2.8cqw;height:1.7cqw;border-radius:90% 2%;background:#bfff65;transform:rotate(-12deg)}
+#jelly-serpent .count b{font-size:clamp(15px,4.9cqw,22px)}
+#jelly-serpent .pause{height:44px;width:44px;flex:none;border-radius:15px;background:linear-gradient(#555ba0,#363570)}
+#jelly-serpent .xp{gap:2cqw;margin:1.5cqw 4cqw 2.9cqw}
+#jelly-serpent .track i{height:2.25cqw}
+#jelly-serpent .track i.on{background:linear-gradient(#f2ff9c 8%,#b4fb53 40%,#6ccc53)}
+#jelly-serpent .field{border-radius:4cqw;background:#0b1537;box-shadow:0 0 0 1.6px #7583c8,0 0 0 4px #121634,0 5px #5757a4}
+#jelly-serpent canvas{width:100%;height:100%;display:block;touch-action:none}
+#jelly-serpent .detail{font-size:clamp(12px,3.6cqw,15px);padding:0 2.8cqw 0 3.8cqw;letter-spacing:0;gap:1.7cqw;justify-content:space-between;min-height:max(48px,13.5cqw);font-weight:650}
+#jelly-serpent .lookfor{white-space:nowrap;font-size:clamp(11px,3.3cqw,14px);display:flex;align-items:center;gap:1.4cqw;font-weight:700}
+#jelly-serpent .lookfor b{display:inline-grid;place-items:center;color:#122246;border-radius:7px;padding:0 1.5cqw;min-width:6.3cqw;height:6.3cqw;box-shadow:inset 0 2px #ffffff6e,inset 0 -2.2px #0002;font:900 3.95cqw/1 var(--font)}
+#jelly-serpent .tip{flex:1;line-height:1.3;text-align:center}
+#jelly-serpent .tip i{color:#ffe36c;font-style:normal}
+#jelly-serpent .audio{display:grid;place-items:center;flex:none;background:none;min-width:44px;min-height:44px;padding:0}
+#jelly-serpent .audio svg{width:6cqw;color:#c4d6ff}
+#jelly-serpent .audio[aria-pressed=true] svg{color:#b9fa86}
+#jelly-serpent .steer{padding:0 3.6cqw 4.4cqw;gap:2.5cqw}
+#jelly-serpent .steer button{background:linear-gradient(#565da3,#373d7f);box-shadow:inset 0 1.5px #a7bfff94,0 3px #100e32,0 4px 0 #8285c048;color:#eef4ff;position:relative;touch-action:none}
+#jelly-serpent .steer button.danger{color:#ff9db4;background:linear-gradient(#714064,#4a294c)}
+#jelly-serpent .steer button.danger:after{content:"!";position:absolute;right:10%;top:8%;font-weight:1000}
+#jelly-serpent .steer button.swipe{background:linear-gradient(#ebffa4 0%,var(--mint) 55%,#8cde43);box-shadow:inset 0 2px #f6ffcb,0 3px #42a764,0 2px 13px #96fb5824}
+#jelly-serpent .steer button.held{translate:0 2px;filter:brightness(1.3)}
+#jelly-serpent .powers{gap:1.6cqw;justify-content:center}
+#jelly-serpent .powers svg{width:5.4cqw}
+#jelly-serpent .veil{background:#080e2caf;backdrop-filter:blur(3px);padding:4cqw}
+#jelly-serpent .dialog{position:relative;background:radial-gradient(ellipse at top,#4d4b97 0%,#2a285b 50%,#191e48 100%);box-shadow:inset 0 0 0 1.5px #969cef79,0 6px 0 #101431,0 12px 35px #0b0a326b}
+#jelly-serpent .tag{color:#ffe88a}
+#jelly-serpent .option{position:relative;overflow:hidden}
+#jelly-serpent .option em{position:absolute;right:2.5cqw;top:2cqw;opacity:.76;color:var(--tone);font:800 3cqw/1 var(--font)}
+#jelly-serpent .option:after{content:"";position:absolute;top:-20%;left:-50%;width:22%;height:140%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#c1eeff25,transparent)}
+#jelly-serpent .choices{display:flex;gap:2cqw}
+#jelly-serpent .choices button{flex:1;display:flex;gap:1.3cqw;align-items:center;justify-content:center;background:#343860;border-radius:2.5cqw;padding:2cqw 1cqw;min-height:44px;font-size:max(12px,3.5cqw);color:#dcddff}
+#jelly-serpent .choices button:before{content:"";width:2cqw;height:2cqw;border-radius:50%;background:#999bbe}
+#jelly-serpent .choices button[aria-pressed=true]{color:#d4ff9b;background:#294858}
+#jelly-serpent .choices button[aria-pressed=true]:before{background:var(--mint);box-shadow:0 0 7px #d6ff7077}
+#jelly-serpent .option:disabled{pointer-events:none}
+#jelly-serpent .dialog h2{letter-spacing:.3cqw}
+#jelly-serpent .dialog .summary{display:flex;align-items:center;text-align:left;gap:3cqw;padding:3cqw;margin:2.5cqw 0 3cqw;border-radius:3cqw;background:#131739aa}
+#jelly-serpent .summary>svg{flex:none;width:14cqw}
+#jelly-serpent .summary b{display:block;font-size:4.7cqw;color:#ffea89}
+#jelly-serpent .summary small{font-size:max(12px,3.5cqw);color:#ddddff}
+@keyframes jz-glide{0%{left:-45%}100%{left:130%}}
+@keyframes jz-pop{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5%) rotate(3deg)}}
+#jelly-serpent[data-motion=full] .option:after{animation:jz-glide .83s var(--delay) ease-out both}
+#jelly-serpent[data-motion=full] .option>svg{animation:jz-pop 2.9s var(--delay) ease-in-out infinite}
+@media(max-width:365px){#jelly-serpent .cap{gap:2cqw}#jelly-serpent .mark{font-size:6.7cqw}#jelly-serpent .mark i{font-size:4.7cqw}}
+
+
+#jelly-serpent .tip{font-size:clamp(11px,3.35cqw,16px);overflow-wrap:anywhere;text-wrap:balance}
+#jelly-serpent .detail{min-height:max(48px,14cqw)}
+#jelly-serpent .steer button:disabled{cursor:default}
+#jelly-serpent .option small{line-height:1.33}
+#jelly-serpent .veil{padding:3.2cqw}
+#jelly-serpent .dialog{padding:4cqw}
+#jelly-serpent .rules{line-height:1.37;text-align:left}
+#jelly-serpent .action{min-height:40px}
+#jelly-serpent .option b{margin-bottom:.6cqw}
+#jelly-serpent .option{padding:2.75cqw}
+#jelly-serpent .subtitle{margin-bottom:2.6cqw}
+@media(min-aspect-ratio:6/5) and (min-width:500px){
+ #jelly-serpent{width:min(99vw,154dvh,1040px);max-width:none;display:grid;grid-template-columns:54% 46%;grid-template-rows:auto auto auto auto;align-items:center;align-content:center;padding:1.4dvh 1%;border-radius:18px}
+ #jelly-serpent .field{width:100%;grid-column:1;grid-row:1/5}
+ #jelly-serpent .cap,#jelly-serpent .xp,#jelly-serpent .steer,#jelly-serpent .detail{grid-column:2;padding:0 2.2cqw;align-self:center;gap:1.5cqw;margin:0}
+ #jelly-serpent .cap{flex-wrap:wrap;align-content:end;justify-content:space-between;align-self:end}
+ #jelly-serpent .mark{flex-basis:100%;justify-content:center;font-size:5.9cqw;margin-bottom:2cqw}
+ #jelly-serpent .mark:before{display:none}
+ #jelly-serpent .mark i{font-size:4cqw}
+ #jelly-serpent .count{font-size:max(11px,1.8cqw);text-align:left}
+ #jelly-serpent .count b{font-size:clamp(16px,3.5cqw,30px)}
+ #jelly-serpent .xp,#jelly-serpent .xp span,#jelly-serpent .lookfor{font-size:max(12px,2cqw)}
+ #jelly-serpent .xp svg,#jelly-serpent .audio svg,#jelly-serpent .powers svg{width:3.7cqw}
+ #jelly-serpent .track i{height:1.35cqw}
+ #jelly-serpent .detail{flex-wrap:wrap;min-height:0}
+ #jelly-serpent .tip{order:4;flex-basis:100%;font-size:max(12px,2.1cqw)}
+ #jelly-serpent .lookfor b{font-size:2.7cqw!important;min-width:4cqw;height:4cqw}
+ #jelly-serpent .steer button{height:max(44px,7.6cqw)}
+ #jelly-serpent .steer svg{width:3.2cqw}
+ #jelly-serpent .dialog{width:min(100%,620px);padding:2cqw 3cqw;border-radius:3cqw}
+ #jelly-serpent .veil{padding:1.2cqw}
+ #jelly-serpent .tag{display:none}
+ #jelly-serpent h2{font-size:3.7cqw;margin:0}
+ #jelly-serpent .subtitle{font-size:max(12px,2.1cqw);margin:0 0 1cqw}
+ #jelly-serpent .option{margin-top:1.3cqw;gap:1.5cqw;padding:1.15cqw 2cqw;border-radius:2.4cqw}
+ #jelly-serpent .option>svg{width:7.1cqw}
+ #jelly-serpent .option b,#jelly-serpent .summary b{font-size:max(14px,2.45cqw);margin-bottom:0}
+ #jelly-serpent .option small,#jelly-serpent .summary small,#jelly-serpent .choices button,#jelly-serpent .rules{font-size:max(11px,1.91cqw)}
+ #jelly-serpent .rules{margin:1cqw 0;padding:1.5cqw;line-height:1.24}
+ #jelly-serpent .rules div+div{margin-top:.55cqw}
+ #jelly-serpent .choices button,#jelly-serpent .action{padding:.8cqw;min-height:34px}
+ #jelly-serpent .action{margin-top:1.15cqw;font-size:max(13px,2.1cqw)}
+}
+@media(max-width:320px){
+ #jelly-serpent .rules{line-height:1.25}
+ #jelly-serpent .choices button{padding-inline:.5cqw}
+ #jelly-serpent .option small{font-size:11.8px}
+}
