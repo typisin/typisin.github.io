@@ -1,5 +1,16 @@
 import { $, view, emit, action, best, share } from '../_studio/ui.js';
-const title='Brow Studio';
+const zh = /^zh\b/i.test(navigator.language);
+const t = (en, cn) => zh ? cn : en;
+const title = t('Brow Studio','眉形工作室');
+document.documentElement.lang = zh ? 'zh-Hans' : 'en';
+document.title = title;
+document.querySelector('main').setAttribute('aria-label', title);
+const shapeNames = ['柔弧眉','高挑眉','一字眉','羽毛眉'];
+const shape = () => zh ? shapeNames[index] : looks[index][0];
+const hints = {
+  pluck: t('Drag over stray hairs outside the dotted line.', '沿虚线外侧轻轻拖动，拔掉杂毛。'),
+  fill: t('Brush inside the dotted line to fill gaps.', '在虚线内轻轻涂抹，补齐眉毛缺口。')
+};
 const looks=[
   ['Soft arch','#efb08c','#ad5861','#5a3025','#72864e'],
   ['High peak','#995546','#6d3244','#271829','#845333'],
@@ -8,7 +19,8 @@ const looks=[
 ];
 let index=0, hairs, history, tool, guide, ctx, drag, cursor;
 const span=218, colors=['#351a27','#643026','#a55338'];
-const swatches=['Espresso','Chestnut','Copper'];
+const swatches=zh ? ['深咖色','栗棕色','红铜色'] : ['Espresso','Chestnut','Copper'];
+let started=false;
 let dye=0,wanted;
 function center(t){
   return [108-42*Math.sin(t*2.95),101-65*(t<.65?t/.65:(1-t)/.35),92-12*t,105-53*Math.sin(Math.PI*t)][index]+14*t;
@@ -97,14 +109,22 @@ function refresh(){
   draw();
   $('fit').textContent=metrics().score+' / 100';
   $('undo').disabled=!history.length;
+  $('finish').disabled=!started;
   for(const id of ['pluck','fill','guide'])$(id).setAttribute('aria-pressed',String(id==='guide'?guide:tool===id));
   swatches.forEach((_,i)=>$('d'+i).setAttribute('aria-pressed',String(i===dye)));
+}
+// Opening the editor or toggling a guide alone is not a round of play.
+function beginEdit(){
+  if(started)return;
+  started=true;
+  emit('start');
 }
 function snapshot(){
   if(history.length>=60)history.shift();
   history.push({on:hairs.map(h=>h.on),dye});
 }
 function brush(x,y){
+  beginEdit();
   const prev=cursor||[x,y];
   const steps=Math.ceil(Math.hypot(x-prev[0],y-prev[1])/6)||1;
   for(let i=1;i<=steps;i++){
@@ -114,25 +134,27 @@ function brush(x,y){
   cursor=[x,y];refresh();
 }
 function start(){
+  started=false;
   tool='pluck';history=[];guide=true;cursor=drag=null;dye=0;wanted=[1,0,2,1][index];make();
-  view(title,`<div class="kicker">Client ${index+1} / 4 · Match <b id="fit"></b></div>
-    <h2>${looks[index][0]} · ${swatches[wanted]}</h2>
-    <canvas width="720" height="290" tabindex="0" aria-label="Edit eyebrows. Focus here, move with arrow keys and press space to apply your tool."></canvas>
-    <p id="help">Drag over stray hairs outside the dotted guide.</p>
-    <div class="row tools">${action('Pluck','pluck','alt')}${action('Fill','fill','alt')}${action('Guide','guide','alt')}${action('Undo','undo','alt')}</div>
+  const brief = t('Client','顾客')+' '+(index+1)+' / '+looks.length;
+  view(title,`<div class="kicker">${t('Match','匹配度')} <b id="fit"></b></div>
+    <h2>${shape()} · ${swatches[wanted]}</h2>
+    <canvas width="720" height="290" tabindex="0" aria-label="${t('Move with the arrow keys and press Space to edit the brows.', '用方向键移动，按空格键修眉。')}" aria-describedby="help"></canvas>
+    <p id="help" aria-live="polite">${hints.pluck}</p>
+    <div class="row tools">${action(t('Pluck','拔眉'),'pluck','alt')}${action(t('Fill','补眉'),'fill','alt')}${action(t('Guide','辅助线'),'guide','alt')}${action(t('Undo','撤销'),'undo','alt')}</div>
     <div class="row dyes">${colors.map((color,i)=>action('<i style="background:'+color+'"></i>'+swatches[i],'d'+i,'alt')).join('')}</div>
-    ${action('Finish look','finish')}`, 'Salon shift');
+    ${action(t('Finish look','完成造型'),'finish')}`, brief);
   const canvas=document.querySelector('canvas');
   ctx=canvas.getContext('2d');
   for(const id of ['pluck','fill'])$(id).onclick=()=>{
-    tool=id;$('help').textContent=id==='pluck'?'Drag over stray hairs outside the dotted guide.':'Paint inside the outline to restore missing hairs.';refresh();
+    tool=id;$('help').textContent=hints[id];refresh();
   };
   $('guide').onclick=()=>{guide=!guide;refresh()};
   $('undo').onclick=()=>{
     const prev=history.pop();if(!prev)return;
     hairs.forEach((h,i)=>h.on=prev.on[i]);dye=prev.dye;refresh();
   };
-  swatches.forEach((_,i)=>$('d'+i).onclick=()=>{if(dye!==i){snapshot();dye=i;refresh()}});
+  swatches.forEach((_,i)=>$('d'+i).onclick=()=>{if(dye!==i){beginEdit();snapshot();dye=i;refresh()}});
   function apply(e){
     const r=canvas.getBoundingClientRect();
     brush((e.clientX-r.left)*720/r.width,(e.clientY-r.top)*290/r.height);
@@ -157,15 +179,15 @@ function start(){
     const {sides,score}=metrics();
     emit(score>=90?'win':'complete');
     const pic=canvas.toDataURL();
-    view(title,`<h2>${looks[index][0]} · ${score}/100</h2>
-      <img class="portrait" alt="Your finished brow design" src="${pic}">
-      <p>Left ${sides[0]}% · Right ${sides[1]}% · Tint ${dye===wanted?'✓':'missed'}</p>
-      <small>Best for this look · ${best('brow.'+index,score)} / 100</small>
-      ${action('Next client →')}<div class="row">${action('Try again','retry','alt')}${action('Share score','share','alt')}</div>`,'Portfolio');
-    share('Brow Studio · '+looks[index][0]+' · '+score+'/100');
+    const tint = dye === wanted ? '✓' : t('missed','未匹配');
+    view(title,`<h2>${shape()} · ${score}/100</h2>
+      <img class="portrait" alt="${t('Your finished brow design','你完成的眉形')}" src="${pic}">
+      <p>${t('Left','左眉')} ${sides[0]}% · ${t('Right','右眉')} ${sides[1]}% · ${t('Tint','眉色')} ${tint}</p>
+      <small>${t('Best for this look','该眉形最高分')} · ${best('brow.'+index,score)} / 100</small>
+      ${action(t('Next client →','下一位顾客 →'))}<div class="row">${action(t('Try again','再试一次'),'retry','alt')}${action(t('Share score','分享成绩'),'share','alt')}</div>`,brief);
+    share(title+' · '+shape()+' · '+score+'/100');
     $('next').onclick=()=>{index=(index+1)%looks.length;start()};$('retry').onclick=start;
   };
-  refresh();emit('start');
+  refresh();
 }
-view(title,'<div class="kicker">Four illustrated looks</div><h1>Ready for your first client?</h1><p>Trim outside the outline, fill the gaps and match the requested shade. No clock. Undo any stroke.</p>'+action('Open the salon'), '4 looks');
-$('next').onclick=start;
+start();
