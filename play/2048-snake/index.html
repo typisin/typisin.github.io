@@ -8,26 +8,10 @@
   <title>2048 Snake – Tappzo</title>
   <link rel="icon" href="/images/games/2048-snake.webp">
   <link rel="stylesheet" href="game.css?v=daily1">
-  <style>
-    [hidden] { display: none !important }
-    #snake-link {
-      display: grid; justify-items: center; gap: clamp(8px, 3vh, 20px);
-      padding: 12px; box-sizing: border-box; max-width: 100%;
-      color: #fff; text-decoration: none; text-align: center;
-      font: 750 clamp(18px, 5vw, 26px)/1.2 system-ui, sans-serif;
-    }
-    #snake-link img { width: min(88vw, 80vh, 460px); aspect-ratio: 8/5; object-fit: cover; border-radius: 20px }
-    #snake-link span {
-      display: grid; place-items: center; min-height: 48px; padding: 0 20px; border-radius: 24px;
-      background: #c1ff57; color: #172a14; font-size: 16px; box-shadow: 0 4px #659833;
-    }
-    #snake-link:hover span { background: #dbff93 }
-    #snake-link:focus-visible { outline: 3px solid white; outline-offset: -4px }
-    @media (max-height: 260px) { #snake-link img { display: none } }
-  </style>
+  <link rel="stylesheet" href="../_shared/onsite-link.css?v=1">
 </head>
 <body>
-<a id="snake-link" href="/games/2048-snake/" target="_blank" rel="noopener" referrerpolicy="origin">
+<a id="snake-link" class="onsite-link" data-game="2048-snake" href="/games/2048-snake/" target="_blank" rel="noopener" referrerpolicy="origin">
   <strong>2048 Snake</strong><span>Play on Tappzo ↗</span>
 </a>
 <main id="jelly-serpent" aria-label="2048 Snake" hidden>
@@ -46,6 +30,6 @@
 <div class="veil" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="js-dialog-title"></div></div>
 
 </main>
-<script src="entry.js?v=1"></script>
+<script src="../_shared/onsite-entry.js?v=1" data-module="game.js?v=onsite1"></script>
 </body>
 </html>
