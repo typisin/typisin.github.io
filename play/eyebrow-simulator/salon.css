@@ -1,0 +1,132 @@
+.salon {
+  --paper:#fffbf7; --berry:#a51d52; --ink:#481b32;
+  --space:clamp(6px,1.25dvh,14px); --pad:clamp(8px,2.6vw,20px);
+  padding:var(--space) var(--pad) calc(var(--space) + 2px); gap:var(--space); color:var(--ink);
+  width:min(100%,1040px); margin:auto; overflow:auto;
+}
+.salon .panel { width:100%; min-height:0; margin:0; flex:1; gap:var(--space); animation:none; grid-template-columns:minmax(0,1fr) }
+.salon .workstation {align-items:stretch;grid-template-rows:auto minmax(115px,1fr) auto auto auto auto}
+.salon button,#guestBook button {font-size:14px; min-height:44px; line-height:1.12; padding:6px 9px; font-weight:680}
+.salon button:not(.alt,.onGlass,.smallBtn),#guestBook button:not(.alt,.smallBtn) {background:linear-gradient(#c02764,#a7174b)}
+.salon button:disabled {opacity:.48}
+.salon .alt,#guestBook .alt {background:var(--paper,#fffbf7)}
+.salon .brand,.salon .brand>*,.salon .identity,.salon .request,.salon .viewBar,.salon .viewBar>div,.salon .kit,.salon .footerBar,.salon .duo,.salon #waxActions,.salon #colors,#guestBook .paths {display:flex;align-items:center;gap:7px}
+.salon .brand {justify-content:space-between;min-height:44px}
+.salon .brand b {font:italic bold clamp(19px,5.2vw,27px) Georgia,serif;letter-spacing:-.055em;gap:4px}
+.salon .brand b:lang(zh) {font:800 18px system-ui; letter-spacing:0}
+.salon .brand b svg {width:22px;height:23px;fill:#d54572;color:#d54572}
+.salon .smallBtn,#guestBook .smallBtn {background:#fffaf7d9;border-radius:30px;min-width:44px;border:1px solid #edc7c9;box-shadow:0 2px 3px #81444710;color:var(--berry,#a51d52)}
+.salon #studioMenu {padding-inline:13px}
+.salon .request {text-align:left;gap:10px}
+.salon .request canvas {flex:none; width:clamp(40px,6.6dvh,60px);border-radius:50%; outline:2px solid #fffcf7;box-shadow:0 2px 7px #62113329}
+.salon .identity {gap:9px}
+.salon .identity strong {font-size:17px;letter-spacing:-.025em}
+.salon .identity small,.salon .verdict>small:first-child {font-weight:700;color:var(--berry);font-size:12px}
+.salon .request p {font-weight:540;font-size:clamp(13px,3.6vw,16px);line-height:1.27}
+.salon .glass {position:relative;isolation:isolate;overflow:hidden; border-radius:22px;box-shadow:0 5px 18px #6721181c;min-width:0;min-height:0}
+.salon #browCanvas {width:100%; height:100%;position:absolute;inset:0;user-select:none; touch-action:none; -webkit-user-select:none;-webkit-touch-callout:none; cursor:none}
+.salon #browCanvas:focus-visible {outline-offset:-4px}
+.salon #status,.salon .onGlass,.salon .photos span {border-radius:24px;box-shadow:none;background:#391527cc;color:#fffbf6;font-size:12px;backdrop-filter:blur(10px)}
+.salon .onGlass {position:absolute;bottom:9px;right:9px;padding:6px 13px;min-height:44px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.salon #status {position:absolute;left:50%;bottom:59px;max-width:94%;padding:8px 13px;transform:translate(-50%,4px);opacity:0;pointer-events:none;font-weight:700;transition:.15s;width:max-content}
+.salon #status.live {opacity:1;transform:translate(-50%,0)}
+.salon .viewBar {gap:8px}
+.salon .viewBar>div {background:#f6dbd9;flex:1;border-radius:30px;gap:0}
+.salon .viewBar button {border:0;border-radius:28px;padding:4px;min-height:44px;font-size:13px;gap:3px}
+.salon .viewBar>div button:not(.alt){flex:1;color:#714158;background:transparent;box-shadow:none}
+.salon .viewBar>div button[aria-pressed=true]:not(.alt){color:#a2144b;background:var(--paper);box-shadow:0 2px 7px #85395022}
+.salon .viewBar svg {width:15px}
+.salon #guideToggle {background:#ffffff8f;color:#84425b;padding-inline:13px;border:1px dashed #bb7688;box-shadow:none}
+.salon #guideToggle[aria-pressed=true] {background:#ffe1e7;color:var(--berry);border-color:#a41d52}
+.salon #guideToggle[aria-pressed=true]:before {content:'✓'}
+.salon .instruction {display:flex;justify-content:center;align-items:center;min-height:45px;font-size:clamp(13px,3.5vw,16px);font-weight:650;gap:6px;color:#742440;background:#fff7f4a6;border-radius:14px}
+.salon .instruction.mix {justify-content:space-around;font-size:13px}
+.salon #waxActions[hidden],.salon #colors[hidden] {display:none}
+.salon #waxActions {gap:5px}
+.salon #waxActions button {font-size:13px;min-width:65px}
+.salon #colors {gap:0}
+.salon #colors button {background:transparent;min-width:44px;padding:0;box-shadow:none}
+.salon #colors button:after {content:'';background:var(--tone);border-radius:50%;width:25px;height:25px;box-shadow:inset 0 2px 2px #30161c4a}
+.salon #colors button[aria-pressed=true]:after {outline:2px solid var(--berry);outline-offset:2px}
+.salon .kit {gap:clamp(4px,1.3vw,9px)}
+.salon .kit button {flex:1; flex-direction:column;gap:4px;padding:6px 0 8px;letter-spacing:-.02em;font-size:clamp(11px,3vw,14px);min-height:64px}
+.salon .kit svg {width:clamp(36px,6.5dvh,55px);height:clamp(36px,6.5dvh,55px)}
+.salon .kit button[aria-pressed=true] {background:#ffdfda;color:#a11752;box-shadow:inset 0 0 0 1px #ae1d58,0 3px 0 #ae1d58}
+.salon .footerBar,.salon .duo {gap:8px}
+.salon .footerBar .smallBtn {border-radius:14px;width:48px}
+.salon #showMirror,.salon .duo button,#guestBook .paths button {flex:1}
+.salon #showMirror,.salon #nextGuest {font-size:16px;min-height:48px}
+.salon #showMirror:disabled {color:#724153;background:#f6d9dc;opacity:1}
+.salon .finished {align-content:center;grid-template-rows:minmax(95px, min(40dvh, 370px)) auto}
+.salon .photos {display:flex; gap:8px; justify-content:center;align-items:center;min-height:0}
+.salon .photos>div {position:relative;width:calc(50% - 4px);max-width:min(40dvh,370px);aspect-ratio:1}
+.salon .photos canvas {border-radius:16px}
+.salon .photos span {position:absolute;bottom:7px;left:50%;transform:translateX(-50%);padding:4px 12px; font-weight:600}
+.salon .verdict {display:grid;gap:var(--space);align-content:center;width:min(100%,430px);margin:auto}
+.salon .verdict h2 {font-size:clamp(22px,3.4dvh,32px)}
+.salon .verdict p {font-size:16px}
+#guestBook .portraits {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#guestBook .portraits button {display:grid; padding:0 0 7px;gap:4px;overflow:hidden;text-align:center;justify-content:stretch}
+#guestBook .portraits button[aria-current=true] {border:2px solid #ac2150}
+#guestBook .portraits span {font-weight:500;font-size:12px;color:#852b4a}
+#guestBook .paths button {font-size:13px;padding-inline:3px}
+#guestBook select {min-height:44px}
+@media(max-width:380px){
+ .salon .brand b {font-size:18px}
+ .salon .brand b svg {width:17px}
+ .salon #studioMenu {padding-inline:8px;font-size:12px}
+ .salon .kit button {font-size:10.5px}
+ .salon .viewBar svg {display:none}
+
+ .salon .instruction:has(#colors:not([hidden])) #cue {display:none}
+}
+@media(max-height:620px){
+ .salon {--space:5px;--pad:8px}
+ .salon .kit button {min-height:53px;padding:3px 0;gap:1px}
+ .salon .kit svg {width:33px;height:33px}
+ .salon .identity strong {font-size:15px}
+ .salon .request p {font-size:12px}
+ .salon .glass {border-radius:14px}
+ .salon .instruction {min-height:44px}
+ .salon #showMirror,.salon #nextGuest {min-height:44px}
+}
+@media(min-width:750px),(min-width:490px) and (max-height:500px){
+ .salon .workstation {grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr) auto auto auto 44px;column-gap:clamp(12px,2vw,26px)}
+ .salon .glass {grid-area:1/1/5/2}
+ .salon .viewBar {grid-area:5/1/6/2;align-self:start}
+ .salon .request {grid-area:1/2;align-self:center}
+ .salon .instruction {grid-area:2/2}
+ .salon .kit {grid-area:3/2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .salon .kit button {grid-column:span 2;font-size:13px}
+ .salon .kit button:nth-last-child(-n+2) {grid-column:span 3}
+ .salon .footerBar {grid-area:4/2}
+ .salon .finished {grid-template-columns:minmax(0,1.6fr) minmax(255px,1fr);grid-template-rows:1fr;align-items:center}
+}
+@media(min-width:490px) and (max-height:500px){
+ .salon {--space:5px;--pad:8px}
+ .salon .workstation {grid-template-columns:minmax(0,1fr) minmax(262px,38%);column-gap:9px}
+ .salon .request {align-self:center}
+ .salon .identity strong {font-size:14px}
+ .salon .kit {display:flex;gap:3px}
+ .salon .kit button {font-size:10px}
+ .salon .kit svg {width:30px;height:30px}
+ .salon .instruction.mix {font-size:11px}
+ .salon #colors button {min-width:40px}
+ .salon .viewBar svg {display:none}
+ .salon .verdict p {font-size:13px}
+ .salon .finished {grid-template-rows:minmax(0,1fr);gap:8px;align-content:center}
+ .salon .verdict h2 {font-size:18px}
+ .salon .viewBar {gap:3px}
+ .salon .viewBar button {font-size:12px}
+ .salon #guideToggle {padding-inline:6px}
+}
+@media (max-width:480px),(min-width:750px) and (max-width:950px),(max-height:500px) {
+ .salon .instruction:has(#colors:not([hidden])) #cue {display:none}
+ .salon .instruction:has(#colors:not([hidden])) {background:#fff7f4}
+}
+@media (min-height:501px) and (max-width:749px){
+ .salon .finished {grid-template-rows:auto auto;row-gap:clamp(16px,4dvh,36px)}
+}
+.salon #toTidy {position:absolute;left:9px;bottom:12px;border-radius:20px;background:#fff9ece8;color:#611837;padding:7px 11px;pointer-events:none;font-size:12px;font-weight:700}
+.salon .glass:has(#beforeHold[aria-pressed=true]) :is(#toTidy,#status) {visibility:hidden}
+@media (max-width:310px){.salon #colors button {min-width:39px}}

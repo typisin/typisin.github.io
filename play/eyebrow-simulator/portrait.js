@@ -1,4 +1,4 @@
-import { arch, colors } from './brows.js?v=5';
+import { arch, colors } from './brows.js?v=6';
 
 const atlas = document.getElementById('clients');
 const layer = document.createElement('canvas');
@@ -90,20 +90,23 @@ function dab(c,{x,y},erase,color) {
 
 // Later levels leave the actual brushwork on screen. Stencils clip the
 // strokes, while the reference challenges let the player set the curve.
-function pencil(c,point,stroke,color) {
-  const u=Math.max(0,Math.min(1,(Math.abs(point.x-360)-58)/237));
-  const half=stroke.stencil ? 25 : Math.max(2,arch(stroke.shape,u).half);
-  const dir=point.x<360 ? -1 : 1;
-  const taper=stroke.stencil ? 1 : Math.min(1,half/10);
+function pencil(c,{x,y,u,rx,ry},stroke,color) {
+  const dir=x<360 ? -1 : 1;
+  const taper=rx/8;
   c.beginPath();
-  c.ellipse(point.x,point.y,8*taper,half*.9,0,0,Math.PI*2);
+  c.ellipse(x,y,rx,ry,0,0,Math.PI*2);
   c.fillStyle=color+'a8';
   c.fill();
-  for (let i=0;i<16;i++) {
-    const offset=(noise(i+point.x*.011)*2-1)*half;
+  // Fine fibres follow the requested arch, especially at the downward tail.
+  const a=arch(stroke.shape,Math.max(0,u-.02)), b=arch(stroke.shape,Math.min(1,u+.02));
+  const slope=(b.y-a.y)/(b.x-a.x);
+  for (let i=0;i<8;i++) {
+    const offset=(noise(i+x*.011)*2-1)*ry;
+    const length=(8+noise(i+40)*7)*taper;
+    const start=(noise(i+3)*10-9)*taper;
     c.fillStyle=i%6===0 ? '#3514204b' : i%7===0 ? '#ffa77647' : color+'a3';
-    strand(c,point.x+dir*(noise(i+3)*10-9)*taper,point.y+offset+3*taper,
-      dir*(8+noise(i+40)*7)*taper,(-4-5*(1-u))*taper,taper,2*taper);
+    strand(c,x+dir*start,y+offset+3*taper+slope*start,
+      dir*length,slope*length-(4+5*(1-u))*taper,taper,2*taper);
   }
 }
 

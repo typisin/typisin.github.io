@@ -41,6 +41,12 @@ export function assignment(index, random = Math.random, counts = clients[index])
 }
 
 export function hitTasks(tasks, done, tool, from, to, radius) {
+  // Drawing challenges use the pencil's ink footprint, never the much
+  // larger hit area used for picking a stray hair on a phone.
+  const target=tasks[0];
+  if (tool==='fill' && target?.stencil!==undefined) {
+    return inkHits(tasks,done,pencilDabs(from,to,target.shape,target.stencil));
+  }
   const dx=to.x-from.x, dy=to.y-from.y;
   const found=[];
   tasks.forEach((p,i) => {
@@ -84,14 +90,56 @@ export const shapes = [...clients.map(({shape,zh})=>({shape,zh})),{shape:'Swoop'
 
 export function drawingTargets(shape, mirror) {
   const targets=[];
+  // Check the centre and the body of each slice of the arch. Samples are
+  // 3 units apart, closer than even the narrowest part of the pencil tip.
   for (const side of mirror ? [1] : [-1,1]) {
-    for (let i=0; i<30; i++) {
-      const u=(i+.5)/30;
+    for (let i=0; i<79; i++) {
+      const u=(i+.5)/79;
       const {x,y,half}=arch(shape,u);
-      targets.push({x:360+side*x,y,side,tool:'fill',half,u});
+      for (const offset of [0,-.42,.42]) {
+        targets.push({x:360+side*x,y:y+offset*half,side,tool:'fill',half,u,shape,stencil:!mirror});
+      }
     }
   }
   return targets;
+}
+
+// The painter and the score use the same ellipses. A little vertical
+// stabilization near the centre helps draw narrow tails with a fingertip;
+// it moves the paint itself and never awards points for unpainted gaps.
+export function pencilDabs(from,to,shape,stencil) {
+  const dx=to.x-from.x, dy=to.y-from.y;
+  const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2));
+  const points=[];
+  for (let i=1;i<=n;i++) {
+    const x=from.x+dx*i/n;
+    let y=from.y+dy*i/n;
+    const u=Math.max(0,Math.min(1,(Math.abs(x-360)-58)/237));
+    const curve=arch(shape,u);
+    if (!stencil) {
+      const offset=y-curve.y;
+      const strength=Math.max(0,Math.min(1,(18-Math.abs(offset))/9));
+      y-=strength*Math.max(-6,Math.min(6,offset));
+    }
+    const half=stencil ? 25 : Math.max(3,curve.half);
+    points.push({x,y,u,rx:Math.max(3,Math.min(8,half*.8)),ry:half*.9});
+  }
+  return points;
+}
+
+export function inkHits(tasks,done,points) {
+  const hits=[];
+  tasks.forEach((p,i)=>{
+    if (done.has(i)) return;
+    for (const q of points) {
+      if (Math.abs(p.x-q.x)>q.rx || Math.abs(p.y-q.y)>q.ry) continue;
+      if (((p.x-q.x)/q.rx)**2+((p.y-q.y)/q.ry)**2<=1) {
+        hits.push(i);
+        break;
+      }
+    }
+  });
+  return hits;
 }
 
 // A completed reference is not half the player's score. Only the hand-drawn
@@ -100,7 +148,7 @@ export function drawingMatch(tasks,done,correctTint,mirror,marks=0,strays=0) {
   const sides=[-1,1].map(side=>{
     const count=tasks.filter(p=>p.side===side).length;
     const hits=tasks.filter((p,i)=>p.side===side && done.has(i)).length;
-    return count ? Math.round(hits*100/count) : 100;
+    return count ? Math.floor(hits*100/count) : 100;
   });
   // Forgive short overshoots at the tips. A wildly drawn stroke can cost
   // the third star, but never prevents finishing a fully covered arch.
@@ -108,5 +156,7 @@ export function drawingMatch(tasks,done,correctTint,mirror,marks=0,strays=0) {
     const penalty=Math.min(10,Math.max(0,Math.round((strays/marks-.1)*30)));
     sides[1]=Math.max(0,sides[1]-penalty);
   }
-  return {sides,score:Math.round((mirror ? sides[1] : (sides[0]+sides[1])/2)*.9)+(correctTint ? 10 : 0)};
+  const shapeScore=Math.round((mirror ? sides[1] : (sides[0]+sides[1])/2)*.9);
+  // One unpainted slice on either side must still show a hint, not 100%.
+  return {sides,score:Math.min(sides.every(n=>n===100) ? 90 : 89,shapeScore)+(correctTint ? 10 : 0)};
 }

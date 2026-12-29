@@ -1,6 +1,6 @@
 import { $, view, action, best, emit, share } from '../_studio/ui.js';
-import { assignment, clients, colors, drawingMatch, drawingTargets, hitTasks, levels, match, shapes, stars, tools } from './brows.js?v=5';
-import { compose, draw, paintStroke, thumbnail } from './portrait.js?v=5';
+import { assignment, clients, colors, drawingMatch, drawingTargets, hitTasks, inkHits, levels, match, pencilDabs, shapes, stars, tools } from './brows.js?v=6';
+import { compose, draw, paintStroke, thumbnail } from './portrait.js?v=6';
 import { icon, toolCursor } from './icons.js';
 
 // Every visit starts in English. A choice in Levels only affects this game session.
@@ -48,7 +48,7 @@ const pressed = (id,value) => $(id).setAttribute('aria-pressed',String(value));
 const freeButton = (id='free') => action(icon('sparkle')+freeTitle,id,'alt');
 
 let index, free, tasks, state, history, started, tool, guide, mirror, side, box, cursor, drag;
-let number, level, tutorial, drawing, reference, hint;
+let number, level, tutorial, drawing, reference, hint, legacyActive;
 const progress = () => drawing
   ? drawingMatch(tasks,state.done,state.dye===level.tint,reference,state.marks,state.strays)
   : match(tasks,state.done,state.dye===level.tint);
@@ -71,6 +71,7 @@ function collection() {
   }).join('');
   dialog.innerHTML = `<div class="line"><h2 id="collection-title">${t('Choose a level','选择关卡')} · ★ ${total()}/${starCount}</h2>
     ${action('×','close','pill')}</div>
+    ${action(t('← Back to studio','← 返回沙龙'),'backStudio','pill')}
     ${groups}
     <div class="split">${action(chapters.tutorial,'tutorial','alt')}${freeButton("startFree")}</div>
     <label class="line">${t('Game language','游戏语言')}
@@ -83,6 +84,16 @@ function collection() {
       : t('Earn stars at 80, 90 and 100 points.','达到 80、90、100 分可各得一颗星。')}</small>`;
   $('close').setAttribute('aria-label',t('Close','关闭'));
   $('close').onclick = () => dialog.close();
+  $('backStudio').onclick = () => {
+    if (started) emit('reset');
+    legacyActive=false;
+    started=false;
+    drag=null;
+    dialog.onclose=null;
+    dialog.close();
+    dialog.replaceChildren();
+    document.dispatchEvent(new Event('brow:studio'));
+  };
   $('language').value=document.documentElement.lang;
   $('language').onchange=event => {
     setLanguage(event.target.value);
@@ -360,9 +371,11 @@ function brush(point) {
       state.strokes.push(drag.stroke);
       refresh();
     }
-    const n=Math.max(1,Math.ceil(Math.hypot(point.x-prev.x,point.y-prev.y)/4));
-    const points=[];
-    for (let i=1;i<=n;i++) points.push({x:prev.x+(point.x-prev.x)*i/n, y:prev.y+(point.y-prev.y)*i/n});
+    const points=drawing ? pencilDabs(prev,point,level.shape,!reference) : [];
+    if (!drawing) {
+      const n=Math.max(1,Math.ceil(Math.hypot(point.x-prev.x,point.y-prev.y)/4));
+      for (let i=1;i<=n;i++) points.push({x:prev.x+(point.x-prev.x)*i/n, y:prev.y+(point.y-prev.y)*i/n});
+    }
     drag.stroke.points.push(...points);
     paintStroke(drag.stroke,points);
     if (drawing) {
@@ -373,7 +386,7 @@ function brush(point) {
           if (!tasks.some(q=>(p.x-q.x)**2+(p.y-q.y)**2<=26**2)) state.strays++;
         }
       }
-      const hits=hitTasks(tasks,state.done,'fill',prev,point,reference ? 18 : 20);
+      const hits=inkHits(tasks,state.done,points);
       if (hits.length || reference) {
         for (const i of hits) state.done.add(i);
         if (state.done.size===tasks.length) hint=false;
@@ -495,8 +508,13 @@ function resultScreen() {
   }
 }
 
-setLanguage('en');
-const creative=new URLSearchParams(location.search).get('mode')==='free';
-start(creative ? 0 : resumeLevel(),creative);
-tallPhone.addEventListener('change',() => { if (side && $('portrait')) zoom(side); });
-$('clients').addEventListener('load',() => { if ($('portrait')) render(); });
+export function openLegacy(n=resumeLevel(), creative=false) {
+  legacyActive=true;
+  setLanguage(document.documentElement.lang==='zh-Hans' ? 'zh-Hans' : 'en');
+  start(Number.isInteger(n) && levels[n] ? n : 0,creative);
+}
+// The studio owns the URL. Selecting Levels from a free session resumes the
+// level playlist, while the legacy Free draw action remains available inside.
+openLegacy();
+tallPhone.addEventListener('change',() => { if (legacyActive && side && $('portrait')) zoom(side); });
+$('clients').addEventListener('load',() => { if (legacyActive && $('portrait')) render(); });
