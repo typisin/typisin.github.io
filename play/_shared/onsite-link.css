@@ -21,3 +21,15 @@
 }
 #block-link span { background: #9af1c9; box-shadow: 0 4px #32956b }
 #block-link:hover span { background: #c9ffe6 }
+.link-card {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #293962, #10162b 80%);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+@media (max-height: 185px) {
+  .link-card .onsite-link { padding: 4px }
+  .link-card strong { font-size: 14px }
+}
