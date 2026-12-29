@@ -13,7 +13,7 @@ main {
   height:100dvh; padding:clamp(10px,2.5vw,20px); overflow:auto; display:flex;
   flex-direction:column; gap:var(--gap); text-align:center; outline:none;
 }
-header,.line,.split,.views,.tools,.dyes,.result,header b,button { display:flex; align-items:center }
+header,.line,.split,.views,.tools,.dyes,.result,header b,button,.actions { display:flex; align-items:center }
 header,.line { justify-content:space-between; gap:6px; text-align:left }
 header,.panel { width:var(--w); margin:auto }
 header { margin-block:0 }
@@ -86,20 +86,36 @@ canvas { display:block; width:100%; height:auto }
 .divider:before { content:''; width:32px; height:32px; background:white; position:absolute; z-index:-1; border-radius:100%; transform:translateX(-15px) }
 .divider { isolation:isolate }
 .compare input { margin:0; width:100%; height:100%; cursor:ew-resize; opacity:0 }
-dialog { width:min(440px,96vw); padding:14px; color:inherit; background:var(--cream); border:none; border-radius:20px; text-align:center }
+dialog { width:min(490px,96vw); padding:14px; max-height:96dvh; overflow:auto; color:inherit; background:var(--cream); border:none; border-radius:20px; text-align:center }
 dialog::backdrop { background:#291029ad }
 dialog[open],.cards,.cards button { display:grid; gap:10px }
 dialog h2 { font-size:20px }
 #close { font-size:20px; min-width:38px }
-.cards { grid-template-columns:1fr 1fr }
-.cards button { display:block; overflow:hidden; font-size:clamp(12px,3.5vw,15px); padding:0 0 6px }
-.cards b { display:block }
-.cards small { margin-left:4px }
-.cards .stars { font-size:17px }
-.sample { display:block; width:100%; aspect-ratio:3.4; margin-bottom:6px; background:url(clients.webp) 0 27% / 200% auto }
-#client1 .sample { background-position:100% 27% }
-#client2 .sample { background-position:0 98% }
-#client3 .sample { background-position:100% 98% }
+button[hidden] { display:none }
+.actions { gap:8px; align-items:stretch }
+.actions #finish { flex:1 }
+.actions #asIs { font-size:13px; padding-inline:8px; color:var(--pink) }
+#skip { display:inline-flex; margin:-2px 0 3px 5px; padding:4px 8px; min-height:28px; font-size:12px; vertical-align:middle }
+.dyes .suggested { color:var(--pink); border-color:var(--pink); background:#fff; box-shadow:0 0 0 2px #ba225943 }
+.cards { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:5px; gap:6px }
+.cards button { display:block; font-size:clamp(12px,3.5vw,14px); padding:0 0 3px; overflow:hidden; border-radius:11px }
+.cards [aria-current] { background:#ffe4ea; border-color:var(--pink); box-shadow:0 0 0 1px var(--pink) }
+.cards b { display:block; letter-spacing:-.04em; margin-top:3px }
+.cards .stars { font-size:15px }
+.cards canvas { height:clamp(30px,7dvh,54px); object-fit:cover }
+dialog section .line { color:var(--pink); font-size:15px }
+dialog section .line small { font-size:13px }
+@media (max-width:360px),(max-height:630px) {
+  dialog { padding:10px }
+  dialog[open] { gap:6px }
+  dialog h2 { font-size:17px }
+  .cards { gap:4px; margin-top:2px }
+  .cards .stars { font-size:13px }
+  .cards canvas { height:30px }
+  .actions #finish { font-size:14px; padding-inline:4px }
+  .actions #asIs { font-size:12px; padding-inline:5px }
+  #skip { font-size:11px; margin-left:1px; padding:3px 5px }
+}
 @keyframes enter { from { opacity:.4; transform:translateY(4px) } }
 @keyframes pulse { 50% { transform:translate(-50%,-50%) scale(1.15) } }
 @keyframes pop { to { transform:translate(-50%,-125%) scale(1.35); opacity:0 } }
@@ -134,7 +150,7 @@ dialog h2 { font-size:20px }
   .mirror,.compare { grid-area:1/1/6/2 }
   .mirror:has(.closeup) { max-width:calc((100dvh - 120px)*1.25) }
   .views,.compare + small { grid-column:1; grid-row:6 }
-  .panel > :is(button,.brief,.tools,.dyes,.result,.split,.track,p,small:not(.compare + small)) { grid-column:2 }
+  .panel > :is(button,.actions,.brief,.tools,.dyes,.result,.split,.track,p,small:not(.compare + small)) { grid-column:2 }
   h2 { font-size:18px }
   .pill,button,.dyes button { min-height:36px; padding:5px }
   .track { display:none }
