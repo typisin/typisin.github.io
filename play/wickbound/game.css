@@ -138,3 +138,12 @@ dialog button{width:100%;margin:5px 0}
   #hint{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(pointer:coarse){
+  header button,.primary,.secondary { min-height:44px; min-width:44px; touch-action:manipulation }
+  #game header { gap:4px }
+  .menu button { min-height:44px }
+}
+@media(pointer:coarse) and (max-width:360px){
+  #game header button { min-width:40px; min-height:40px }
+  #room { margin-left:0 }
+}

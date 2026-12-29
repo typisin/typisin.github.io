@@ -299,3 +299,47 @@ canvas { display: block; width: 100%; height: 100%; background: #0c1a22; border-
   .tower-name { font-size: 9px; }
   .ability-copy b { font-size: 8px; }
 }
+
+/* Keep both edge towers tappable when the game runs in a narrow iframe. */
+@media (max-width: 405px) {
+  .tower-dock { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+  .tower-btn { min-width: 0; padding: 2px 0 4px; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+  .tower-btn img { width: 24px; height: 24px; }
+  .tower-meta { text-align: center; align-items: center; gap: 1px; }
+  .tower-cost { font-size: 9px; }
+  .ability-btn { padding-inline: 3px; }
+  #upgradeBtn { padding-inline: 6px; }
+}
+
+/* Reserve 44 px taps without spending two landscape rows on the HUD. */
+@media (max-width: 900px), (pointer: coarse) {
+  .topbar #startWave, .toolbar :is(.tower-btn,.ability-btn,#upgradeBtn), .overlay .btn.big, dialog .btn { min-height: 44px; }
+  .topbar :is(#soundBtn,#speedBtn) { min-width: 44px; height: 44px; }
+  .toolbar .tower-dock { justify-content: safe center; }
+  .overlay-copy .overlay-tip { display: none; }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .game-shell { display: grid; grid-template-columns: minmax(0,1fr) 152px; grid-template-rows: auto 1fr; }
+  .topbar { grid-column: 1/-1; display: flex; flex-wrap: nowrap; gap: 6px; padding: 3px 8px; }
+  .topbar .stats { margin: 0 auto 0 0; }
+  .topbar .brand, .topbar .event-chip { display: none; }
+  .toolbar { min-width: 0; display: grid; align-content: center; overflow-y: auto; align-content: safe center; padding: 3px; }
+  .toolbar-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .toolbar .tower-dock, .toolbar .action-dock { display: contents; }
+  .toolbar .tower-btn { padding: 2px; gap: 2px; min-width: 0; }
+  .tower-btn img { width: 24px; height: 24px; }
+  .toolbar .ability-btn { min-width: 0; padding: 4px; justify-content: center; }
+  .toolbar .ability-icon { display: none; }
+  .toolbar .ability-copy { align-items: center; }
+  .toolbar .ability-copy b { font-size: 10px; }
+  .toolbar .ability-copy small { font-size: 9px; }
+  .toolbar #upgradeBtn { padding-inline: 2px; white-space: normal; font-size: 10px; }
+  .toolbar .hint { font-size: 10px; }
+  .overlay-copy h1 { font-size: 24px; }
+  .overlay-copy p { font-size: 12px; }
+}
+@container (height < 210px) {
+  .overlay-copy { padding: 6px 9px; justify-content: center; gap: 5px; }
+  .overlay-copy .eyebrow, .overlay-copy .overlay-tip, .overlay-copy .feature-chips { display: none; }
+  .overlay-copy h1 { font-size: 20px; }
+}

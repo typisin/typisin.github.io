@@ -2,12 +2,12 @@ import {
   spareCells, suggestedMove,
   LEVEL_COUNT,
   generateLevel,
-  canPlace,
+  canPlace, touchPlacement,
   placeCells,
   boardFull,
   rotateCells,
   cutCell,
-} from './puzzle-core.js?v=3';
+} from './puzzle-core.js?v=4';
 
 const $ = (selector) => document.querySelector(selector);
 const colorSrc = (color) => `assets/block-${color}.webp`;
@@ -77,11 +77,47 @@ function getPiece(id) {
 const undo = [];
 // Practice on the dedicated page must never replace the main game's saved run.
 const friendlyOnly = new URLSearchParams(location.search).get('entry') === 'friendly';
+const ja = friendlyOnly && new URLSearchParams(location.search).get('lang') === 'ja';
+const vi = !ja && friendlyOnly && navigator.language.toLowerCase().split('-')[0] === 'vi';
+const copy = (en, vietnamese, japanese) => ja ? japanese : vi ? vietnamese : en;
+if (ja) {
+  document.documentElement.lang = 'ja';
+  document.title = 'ブロックパズル フレンドリーバージョン';
+  levelEl.parentElement.firstChild.textContent = 'ステージ ';
+  scoreEl.parentElement.firstChild.textContent = 'スコア ';
+  $('.hud-stats').setAttribute('aria-label', 'ゲームの状況');
+  $('#sound').textContent = '音オフ';
+  $('#menu').textContent = 'ステージ選択';
+  $('#undoBtn').textContent = '戻す';
+  $('#hintBtn').textContent = 'ヒント';
+  resetBtn.textContent = 'リセット';
+  rotateBtn.querySelector('svg').nextSibling.textContent = ' 回転 ';
+  rotateBtn.title = '選んだピースを回転（Rキーまたはダブルタップ）';
+  $('#trayTitle').textContent = '手元のピース';
+  trayEl.setAttribute('aria-label', '置けるピース');
+  pieceTools.setAttribute('aria-label', '選んだピース');
+}
+if (vi) {
+  document.documentElement.lang = 'vi';
+  levelEl.parentElement.firstChild.textContent = 'Màn ';
+  scoreEl.parentElement.firstChild.textContent = 'Điểm ';
+  $('#sound').textContent = 'Tắt âm';
+  $('#menu').textContent = 'Chọn màn';
+  $('#undoBtn').textContent = 'Hoàn tác';
+  $('#hintBtn').textContent = 'Gợi ý';
+  resetBtn.textContent = 'Đặt lại';
+  rotateBtn.querySelector('svg').nextSibling.textContent = ' Xoay ';
+  rotateBtn.title = 'Xoay khối đã chọn (R hoặc chạm hai lần)';
+  $('#trayTitle').textContent = 'Các khối';
+}
 const saveKey = friendlyOnly ? 'tappzo:block-puzzle:friendly:v1' : 'tappzo:block-puzzle:v1';
 const levels = $('#levels');
 const spare = () => spareCells(state.board, state.pieces);
 const mode = () => state.seed ? 'daily' : state.mode;
 let firstPlacement = true;
+let missedDrops = 0;
+let previewOnly = false;
+let restoredRun = false;
 
 function emit(action, extra = {}) {
   document.dispatchEvent(new CustomEvent('tappzo:round', {
@@ -111,7 +147,7 @@ function restore(data) {
 }
 
 function save() {
-  if (state.status !== 'playing' || state.seed) return;
+  if (previewOnly || state.status !== 'playing' || state.seed) return;
   const { mode, level, levelStartScore, levelStartCuts, hints } = state;
   try {
     localStorage.setItem(saveKey, JSON.stringify({
@@ -133,7 +169,7 @@ function launch(choice) {
     } catch {
       if (friendlyOnly) {
         launch('friendly');
-        toast('Save unavailable. Starting at level 1.');
+        toast(ja ? '保存データが見つからないため、ステージ1から始めます。' : 'Save unavailable. Starting at level 1.');
         return;
       }
       overlayText.textContent = 'Save unavailable. Choose a mode to play.';
@@ -210,7 +246,7 @@ function fitTray() {
 function positionTools() {
   pieceTools.removeAttribute('data-side');
   const selected = trayEl.querySelector('.selected');
-  if (dockTools.matches || !selected || drag?.active) return;
+  if (dockTools.matches || !selected || drag?.active || !trayPanel.contains(pieceTools)) return;
   const panel = trayPanel.getBoundingClientRect();
   const tray = trayEl.getBoundingClientRect();
   const piece = selected.getBoundingClientRect();
@@ -258,7 +294,7 @@ function updateHud() {
   const playing = state.status === 'playing';
   const left = spare();
   cutsEl.textContent = left;
-  modeBadge.textContent = state.seed ? 'Daily' : friendly ? 'Friendly' : 'Torture';
+  modeBadge.textContent = state.seed ? 'Daily' : friendly ? (ja ? 'フレンドリー' : 'Friendly') : 'Torture';
   levelEl.parentElement.hidden = !!state.seed;
   $('#budget').hidden = cutBtn.hidden = friendly;
   bin.hidden = friendly;
@@ -272,15 +308,15 @@ function updateHud() {
   $('#hintBtn').disabled = resetBtn.disabled = $('#menu').disabled = !playing;
   const total = state.board.length * (state.board[0]?.length || 0);
   const filled = state.board.flat().filter(Boolean).length;
-  $('#boardTitle').textContent = state.status === 'won' ? 'Tray complete' : 'Fill every cell';
-  boardNote.textContent = total ? `${filled} / ${total} filled` : '';
+  $('#boardTitle').textContent = state.status === 'won' ? copy('Tray complete', 'Đã xếp kín khay', '完成しました') : copy('Fill every cell', 'Lấp đầy các ô', '枠を埋めよう');
+  boardNote.textContent = total ? `${filled} / ${total}` + copy(' filled',' ô', ' マス') : '';
   if (state.status === 'won') {
-    hint.textContent = state.hints ? 'Solve without hints for three stars.' : 'Three stars · No hints used!';
+    hint.textContent = state.hints ? copy('Solve without hints for three stars.', 'Không dùng gợi ý để nhận ba sao.', 'ヒントを使わずにクリアすると星3つ！') : copy('Three stars · No hints used!', 'Ba sao · Không dùng gợi ý!', 'ヒントなしで星3つ！');
     return;
   }
   hint.textContent = state.cutMode ? 'Tap a marked cube to trim it. Tap Scissors to cancel.' :
-    state.selectedId ? 'Tap a square to place. Double-tap the block to rotate.' :
-    state.placed.length ? 'Tap a placed block to pick it back up.' : 'Drag a block here, or tap a block then a square.';
+    state.selectedId ? copy('Tap a square to place. Double-tap the block to rotate.', 'Chạm vào ô để đặt. Chạm hai lần vào khối để xoay.', '空きマスで配置、ピースをダブルタップで回転。') :
+    state.placed.length ? copy('Tap a placed block to pick it back up.', 'Chạm vào khối đã đặt để lấy lại.', '置いたピースはタップで外せます。') : copy('Drag a block here, or tap a block then a square.', 'Kéo khối vào đây hoặc chạm vào khối rồi chạm vào ô.', 'ピースをドラッグするか、選んでから置くマスをタップ。');
 }
 
 function applyPreview() {
@@ -298,7 +334,7 @@ function renderBoard() {
   const height = state.levelData.height;
   boardEl.style.setProperty('--rows', String(height));
   boardEl.style.setProperty('--cols', String(width));
-  boardEl.setAttribute('aria-label', `${width} by ${height} puzzle tray`);
+  boardEl.setAttribute('aria-label', ja ? `${width} × ${height} の盤面` : `${width} by ${height} puzzle tray`);
   boardEl.classList.toggle('celebrating', state.status === 'won');
   boardEl.replaceChildren();
   const fragment = document.createDocumentFragment();
@@ -310,7 +346,7 @@ function renderBoard() {
       cell.dataset.x = String(x);
       cell.dataset.y = String(y);
       cell.setAttribute('role', 'gridcell');
-      cell.setAttribute('aria-label', `${value ? 'Filled' : 'Empty'} cell, row ${y + 1}, column ${x + 1}`);
+      cell.setAttribute('aria-label', ja ? `${y+1}行${x+1}列、${value?'配置済み':'空き'}` : `${value ? 'Filled' : 'Empty'} cell, row ${y + 1}, column ${x + 1}`);
       if (value) {
         cell.classList.add('filled');
         if (state.status === 'won') cell.style.setProperty('--wave', (x + y) * 50 + 'ms');
@@ -336,7 +372,7 @@ function renderTray() {
   if (!state.pieces.length) {
     const empty = document.createElement('div');
     empty.className = 'tray-empty';
-    empty.textContent = 'The tray is empty.';
+    empty.textContent = ja ? '残りのピースはありません。' : 'The tray is empty.';
     trayEl.appendChild(empty);
     return;
   }
@@ -350,7 +386,7 @@ function renderTray() {
     pieceEl.style.setProperty('--piece-cols', String(cols));
     pieceEl.style.setProperty('--piece-rows', String(rows));
     pieceEl.setAttribute('role', 'listitem');
-    pieceEl.setAttribute('aria-label', `Block with ${piece.cells.length} cube${piece.cells.length === 1 ? '' : 's'}`);
+    pieceEl.setAttribute('aria-label', ja ? `${piece.cells.length}マスのピース` : `Block with ${piece.cells.length} cube${piece.cells.length === 1 ? '' : 's'}`);
     for (const cell of piece.cells) {
       const tile = document.createElement('div');
       tile.className = 'tray-cell';
@@ -375,6 +411,7 @@ function renderTray() {
 }
 
 function render() {
+  rotateBtn.classList.remove('turn-guide');
   updateHud();
   renderBoard();
   renderTray();
@@ -383,7 +420,9 @@ function render() {
   save();
   if (state.status !== 'playing' || state.seed || state.hints) return;
   const selected = getPiece(state.selectedId);
-  if (state.level === 3 && !selected && !state.placed.length && !undo.length) {
+  if (state.level === 3 && state.mode === 'friendly') {
+    showTurnGuide();
+  } else if (state.level === 3 && !selected && !state.placed.length && !undo.length) {
     hint.textContent = 'Try a quarter turn. Double-tap a block to rotate it.';
   }
   if (state.level !== 1 || state.cuts) return;
@@ -403,8 +442,22 @@ function render() {
       if (!canPlace(state.board, cells, pos.x, pos.y)) return;
       trayEl.querySelector(`[data-piece-id="${starter.id}"]`).classList.add('starter');
       for (const c of cells) boardEl.querySelector(`[data-x="${pos.x + c.x}"][data-y="${pos.y + c.y}"]`).classList.add('starter');
-      hint.textContent = 'Try the mint outline first. Drag or tap to place.';
+      hint.textContent = copy('Try the mint outline first. Drag or tap to place.', 'Chạm vào khối viền xanh rồi chạm vào ô viền xanh.', '緑の枠のピースを選んで、左上の枠に置こう。');
     }
+  }
+}
+
+// Keep the cue when the player moves the squares first.
+function showTurnGuide() {
+  const piece = state.pieces.find(p => suggestedMove(p.cells, p.solutionShape)?.turns === 1);
+  if (!piece) return;
+  const tile = trayEl.querySelector(`[data-piece-id="${piece.id}"]`);
+  if (!tile) return;
+  tile.classList.add('turn-guide');
+  if (!state.selectedId) hint.textContent = copy('Double-tap the marked block to turn it once.', 'Chạm hai lần vào khối có mũi tên để xoay.', '矢印のピースをダブルタップして回そう。');
+  if (state.selectedId === piece.id) {
+    rotateBtn.classList.add('turn-guide');
+    hint.textContent = copy('Tap Rotate once to turn this block.', 'Nhấn Xoay một lần để xoay khối này.', '「回転」を1回タップしよう。');
   }
 }
 
@@ -449,12 +502,25 @@ function startRun(level = 1, saved = null) {
   state.score = saved?.levelStartScore ?? 0;
   state.cuts = saved?.levelStartCuts ?? 0;
   firstPlacement = true;
+  restoredRun = Boolean(saved);
   startLevel(level, saved);
+  if (!previewOnly) beginRun();
+}
+
+function beginRun() {
   emit('start');
   emit('mode_select');
+  if (restoredRun) emit('return_play');
+  beginAttempt();
+}
+
+function beginAttempt() {
+  emit('level_start');
+  if (trayEl.querySelector('.turn-guide')) emit('tutorial_shown');
 }
 
 function startLevel(level, saved = null) {
+  missedDrops = 0;
   cleanupDrag();
   lastTap = null;
   undo.length = 0;
@@ -476,10 +542,10 @@ function startLevel(level, saved = null) {
       restore(saved.current);
       undo.push(...saved.undo);
       state.hints = saved.hints;
-      render();
     } catch {
+      restoredRun = false;
       startLevel(level);
-      toast('Save unavailable. Level restarted.');
+      toast(ja ? '保存データを読めないため、ステージをやり直します。' : 'Save unavailable. Level restarted.');
       return;
     }
   }
@@ -494,12 +560,15 @@ function resetLevel() {
   state.score = state.levelStartScore;
   state.cuts = state.levelStartCuts;
   startLevel(state.level);
-  toast('Tray reset.');
+  beginAttempt();
+  toast(copy('Tray reset.', 'Đã đặt lại khay.', 'このステージをリセットしました。'));
 }
 
 function nextLevel() {
+  emit('next_level_click');
   startLevel(state.level + 1);
   emit('resume');
+  beginAttempt();
 }
 
 function progressKey() {
@@ -538,32 +607,50 @@ function showWin() {
   dailyInvite.hidden = !state.seed;
   overlay.hidden = false;
   overlayKicker.textContent = '★'.repeat(rating) + '☆'.repeat(3 - rating);
-  overlayTitle.textContent = state.seed ? 'Daily puzzle cleared!' : final ? 'Final tray packed!' : `Level ${state.level} cleared!`;
-  overlayText.textContent = '+100 clear bonus';
-  overlayStats.textContent = `Score ${state.score}` + (state.mode === 'friendly' ? '' : ` · Cuts ${state.cuts}`);
+  overlayTitle.textContent = state.seed ? 'Daily puzzle cleared!' : final ? copy('Final tray packed!', 'Đã xong màn cuối!', '全ステージクリア！') : copy(`Level ${state.level} cleared!`, `Đã qua màn ${state.level}!`, `ステージ${state.level}クリア！`);
+  overlayText.textContent = copy('+100 clear bonus', '+100 điểm thưởng', 'クリアボーナス +100');
+  overlayStats.textContent = copy('Score ', 'Điểm ', 'スコア ') + state.score + (state.mode === 'friendly' ? '' : ` · Cuts ${state.cuts}`);
+  if (!state.seed) {
+    const progress = document.createElement('span');
+    progress.className = 'level-progress';
+    progress.setAttribute('role', 'img');
+    let count = 0;
+    for (let n = 1; n <= LEVEL_COUNT; n++) {
+      const dot = document.createElement('i');
+      if (n === state.level || stars(n)) {
+        dot.className = n === state.level ? 'current' : 'cleared';
+        count++;
+      }
+      progress.append(dot);
+    }
+    progress.setAttribute('aria-label', copy(`${count} of ${LEVEL_COUNT} levels cleared`, `Đã qua ${count}/${LEVEL_COUNT} màn`, `全${LEVEL_COUNT}ステージ中${count}ステージクリア`));
+    overlayStats.prepend(progress);
+  }
   overlayStats.hidden = false;
   modePicker.hidden = true;
   fineprint.hidden = true;
   overlaySecondary.hidden = false;
   if (final) {
     overlaySecondary.hidden = friendlyOnly;
-    overlayPrimary.textContent = state.seed ? 'Replay' : 'Play again';
+    overlayPrimary.textContent = state.seed ? 'Replay' : copy('Play again', 'Chơi lại từ đầu', '最初から遊ぶ');
     overlayPrimary.onclick = () => startRun(state.seed ? state.level : 1);
     overlaySecondary.textContent = state.seed ? 'Modes' : 'Change mode';
     overlaySecondary.onclick = () => { state.seed = 0; showStart(); };
   } else {
-    overlayPrimary.textContent = 'Next level';
+    overlayPrimary.textContent = copy('Next level', 'Màn tiếp theo', '次のステージ');
     overlayPrimary.onclick = nextLevel;
-    overlaySecondary.textContent = 'Replay level';
+    overlaySecondary.textContent = copy('Replay level', 'Chơi lại', 'もう一度');
     overlaySecondary.onclick = resetLevel;
   }
 }
 
-function placePiece(piece, originX, originY) {
+function placePiece(piece, originX, originY, input = 'tap') {
+  missedDrops = 0;
   checkpoint();
   state.placed.push({ piece, originX, originY });
   if (firstPlacement) emit('first_block_placed');
   firstPlacement = false;
+  emit('block_placed', { input });
   placeCells(state.board, piece.cells, originX, originY, piece.color);
   state.score += piece.cells.length * 10;
   for (const cell of piece.cells) {
@@ -599,19 +686,20 @@ function discardPiece(piece) {
 function rotateSelected() {
   if (state.status !== 'playing' || drag) return;
   if (!state.selectedId) {
-    toast('Tap a block to select it first.');
+    toast(copy('Tap a block to select it first.', 'Chọn một khối trước.', 'ピースを選んでください。'));
     return;
   }
   const piece = getPiece(state.selectedId);
   if (!piece) return;
   const rotated = rotateCells(piece.cells);
   if (piece.cells.every((c, i) => c.x === rotated[i].x && c.y === rotated[i].y)) {
-    toast('This block is symmetric.');
+    toast(copy('This block is symmetric.', 'Khối này đối xứng.', '回しても同じ形です。'));
     return;
   }
   checkpoint();
   state.cutMode = false;
   piece.cells = rotated;
+  emit('block_rotate');
   chime(410);
   render();
 }
@@ -679,8 +767,17 @@ function updateDropTarget(event) {
   if (boardCell && !binTarget) {
     const piece = getPiece(drag.pieceId);
     if (!piece) return;
-    const originX = Number(boardCell.dataset.x) - drag.x;
-    const originY = Number(boardCell.dataset.y) - drag.y;
+    const rawX = Number(boardCell.dataset.x) - drag.x;
+    const rawY = Number(boardCell.dataset.y) - drag.y;
+    let placement = null;
+    if (event.pointerType === 'touch') {
+      const box = boardCell.getBoundingClientRect();
+      placement = touchPlacement(state.board, piece.cells, rawX, rawY,
+        (event.clientX - box.left) / box.width - .5, (y - box.top) / box.height - .5);
+    }
+    const originX = placement?.x ?? rawX;
+    const originY = placement?.y ?? rawY;
+    drag.snapped = rawX !== originX || rawY !== originY;
     const valid = canPlace(state.board, piece.cells, originX, originY);
     const keys = new Set();
     for (const cell of piece.cells) {
@@ -787,15 +884,15 @@ function onPointerUp(event) {
     return;
   }
   if (overBoard && valid && origin) {
-    placePiece(piece, origin.x, origin.y);
+    placePiece(piece, origin.x, origin.y, current.snapped ? 'snap' : 'drag');
     return;
-  }
-  if (overBoard) {
-    emit('invalid_drop');
   }
   state.selectedId = piece.id;
   render();
-  if (overBoard) rejectDrop('Try rotating or moving to an open space.');
+  if (overBoard) {
+    const edge = piece.cells.some(c => state.board[origin.y + c.y]?.[origin.x + c.x] === undefined);
+    rejectDrop(edge ? 'edge' : 'occupied', 'drag');
+  }
 }
 
 function onTrayPointerDown(event) {
@@ -850,19 +947,33 @@ dailyInvite.onclick = () => {
 };
 
 document.addEventListener('tappzo:launch', event => {
-  if (state.status === 'ready') launch(event.detail);
+  if (state.status !== 'ready') return;
+  previewOnly = friendlyOnly && document.documentElement.dataset.inline === 'true';
+  if (previewOnly) $('.hud-actions').prepend(pieceTools);
+  launch(event.detail);
 });
+
+// A visible board stays idle until the player uses a piece or a game control.
+function activatePreview(event) {
+  if (!previewOnly || !event.isTrusted) return;
+  if (event.type === 'pointerdown' && (event.button !== 0 || !event.target.closest('.tray-cell'))) return;
+  if (event.type === 'click' && !event.target.closest('.board-cell.filled, .hud-actions button, #menu, #pieceTools button')) return;
+  previewOnly = false;
+  beginRun();
+}
+document.addEventListener('pointerdown', activatePreview, true);
+document.addEventListener('click', activatePreview, true);
 
 $('#sound').onclick = () => {
   const sound = $('#sound');
   const on = sound.ariaPressed !== 'true';
   if (on) {
-    if (!window.AudioContext) return toast('Audio unavailable.');
+    if (!window.AudioContext) return toast(ja ? '音声を再生できません。' : 'Audio unavailable.');
     audio ??= new AudioContext();
     audio.resume();
   }
   sound.ariaPressed = String(on);
-  sound.textContent = on ? 'Sound on' : 'Sound off';
+  sound.textContent = on ? copy('Sound on', 'Bật âm', '音オン') : copy('Sound off', 'Tắt âm', '音オフ');
   chime(610);
 };
 
@@ -873,9 +984,15 @@ $('#undoBtn').onclick = () => {
   render();
 };
 
-function rejectDrop(message) {
+function rejectDrop(reason, input) {
+  emit('invalid_drop', {reason, input});
+  missedDrops++;
   trayEl.querySelector('.selected')?.classList.add('rejected');
-  toast(message);
+  if (missedDrops >= 2 && input === 'drag') toast(copy('Block selected. Tap an empty square to place it.', 'Đã chọn khối. Chạm vào ô trống để đặt.', 'ピースを選択中。空きマスをタップして置けます。'));
+  else if (rotateBtn.classList.contains('turn-guide')) toast(copy('Try Rotate once, then tap an empty square.', 'Nhấn Xoay một lần rồi chạm vào ô trống.', '1回回転させて、空きマスをタップしてみよう。'));
+  else if (reason === 'edge') toast(copy('Keep the whole block inside the tray.', 'Đặt toàn bộ khối vào trong khay.', 'ピースが枠からはみ出しています。'));
+  else if (reason === 'occupied') toast(copy('Blocks overlap. Try an open space.', 'Các khối chồng lên nhau. Hãy thử ô trống.', 'ほかのピースと重なっています。空きマスに置こう。'));
+  else toast(copy('No space here. Try rotating the block.', 'Không đủ chỗ. Thử xoay khối.', 'ここには入りません。向きを変えてみよう。'));
 }
 
 boardEl.addEventListener('click', event => {
@@ -898,15 +1015,14 @@ boardEl.addEventListener('click', event => {
     return;
   }
   const piece = getPiece(state.selectedId);
-  if (!piece) return toast('Select a block first.');
+  if (!piece) return toast(copy('Select a block first.', 'Chọn một khối trước.', '先にピースを選んでください。'));
   const { solutionOrigin: pos } = piece;
   const target = piece.cells.find(c => pos.x + c.x === x && pos.y + c.y === y);
   const anchor = target && canPlace(state.board, piece.cells, pos.x, pos.y)
     ? target : piece.cells.find(c => canPlace(state.board, piece.cells, x - c.x, y - c.y));
   if (anchor) placePiece(piece, x - anchor.x, y - anchor.y);
   else {
-    emit('invalid_drop');
-    rejectDrop('No space here. Try rotating the block.');
+    rejectDrop('no_fit', 'tap');
   }
 });
 
@@ -922,7 +1038,7 @@ $('#hintBtn').onclick = () => {
   emit('hint_used');
   state.hints++;
   if (!item) {
-    hint.textContent = 'Try Undo or lift a placed block to open more space.';
+    hint.textContent = copy('Try Undo or lift a placed block to open more space.', 'Nhấn Hoàn tác hoặc lấy một khối ra để có thêm chỗ.', '「戻す」か、置いたピースを外してみましょう。');
     save();
     return;
   }
@@ -939,7 +1055,7 @@ $('#hintBtn').onclick = () => {
     hint.textContent = 'Tap the gold cube to trim it. Scissors are on.';
   } else {
     for (const c of shape) boardEl.querySelector(`[data-x="${pos.x + c.x}"][data-y="${pos.y + c.y}"]`).classList.add('preview-extra');
-    hint.textContent = move.turns ? `Rotate ${move.turns}× to fit the gold outline.` : 'Drag the selected block to the gold outline.';
+    hint.textContent = move.turns ? copy(`Rotate ${move.turns}× to fit the gold outline.`, `Xoay ${move.turns} lần để khớp viền vàng.`, `${move.turns}回回して金色の枠に置こう。`) : copy('Drag the selected block to the gold outline.', 'Kéo khối đã chọn đến vùng viền vàng.', '選んだピースを金色の枠に置こう。');
   }
 };
 
@@ -949,20 +1065,21 @@ $('#menu').onclick = () => {
   state.status = 'menu';
   overlay.hidden = false;
   levels.hidden = Boolean(state.seed);
-  overlayKicker.textContent = mode() + ' · best stars';
-  overlayTitle.textContent = state.seed ? 'Daily puzzle' : 'Choose a level';
-  overlayText.textContent = 'Resume to keep playing. Choosing a level starts a fresh run.';
+  overlayKicker.textContent = (ja ? 'フレンドリー' : mode()) + copy(' · best stars', ' · số sao cao nhất', ' · 最高評価');
+  overlayTitle.textContent = state.seed ? 'Daily puzzle' : copy('Choose a level', 'Chọn màn', 'ステージ選択');
+  overlayText.textContent = copy('Resume to keep playing. Choosing a level starts a fresh run.', 'Nhấn Tiếp tục để chơi tiếp. Chọn màn để chơi lại từ đầu.', '今の盤面を続けるには「再開」を押してください。ステージを選ぶと最初から始まります。');
   overlayStats.hidden = fineprint.hidden = modePicker.hidden = true;
   levels.replaceChildren();
   for (let n = 1; n <= LEVEL_COUNT; n++) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn';
+    if (ja) btn.setAttribute('aria-label', 'ステージ'+n+'、星'+stars(n)+'つ');
     btn.textContent = n + ' ' + '★'.repeat(stars(n));
     btn.onclick = () => startRun(n);
     levels.appendChild(btn);
   }
-  overlayPrimary.textContent = 'Resume';
+  overlayPrimary.textContent = copy('Resume', 'Tiếp tục', '再開');
   overlayPrimary.onclick = () => {
     levels.hidden = true;
     hideOverlay();
@@ -980,7 +1097,7 @@ $('#menu').onclick = () => {
 };
 
 window.addEventListener('pagehide', () => {
-  if (state.status === 'playing' || state.status === 'menu') emit('level_exit');
+  if (!previewOnly && (state.status === 'playing' || state.status === 'menu')) emit('level_exit');
 });
 
 modePicker.addEventListener('click', (event) => {
@@ -1058,5 +1175,11 @@ window.__blockPuzzle = {
 };
 
 syncModeButtons();
-showStart();
-if (friendlyOnly) document.documentElement.dataset.friendlyReady = 'true';
+if (!friendlyOnly) showStart();
+else if (window === window.top) launch('friendly');
+else {
+  // The localized parent launches the saved level. Keep the English mode picker out of view.
+  hideOverlay();
+  document.documentElement.dataset.friendlyReady = 'true';
+  document.documentElement.dataset.inlineReady = 'true';
+}

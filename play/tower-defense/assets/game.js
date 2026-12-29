@@ -427,7 +427,16 @@
   // ---------------------------------------------------------------------------
   // HUD / overlay / banner / audio controls
   // ---------------------------------------------------------------------------
+  const pauseButton = setupDefensePause(canvas, () => gameState === 'playing', paused => {
+    gameState = paused ? 'paused' : 'playing';
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: paused ? 'pause' : 'resume' } }));
+    last = performance.now();
+    if (paused) bgm?.pause(); else startMusic();
+    updateHud();
+  });
+
   function updateHud() {
+    pauseButton.hidden = gameState !== 'playing';
     goldEl.textContent = String(Math.floor(gold));
     livesEl.textContent = String(lives);
     waveEl.textContent = `${wave}/${TOTAL_WAVES}`;
@@ -1852,7 +1861,7 @@
   function loop(ts) {
     const rawDt = Math.min(0.05, (ts - last) / 1000); last = ts;
     const dt = rawDt * (gameState === 'playing' ? speed : 1);
-    nowSec += dt;
+    if (gameState !== 'paused') nowSec += dt;
     if (gameState === 'playing') update(dt, nowSec);
     draw(nowSec);
     requestAnimationFrame(loop);

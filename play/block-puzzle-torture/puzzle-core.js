@@ -81,6 +81,17 @@ export function canPlace(board, cells, originX, originY) {
   return true;
 }
 
+// The offsets measure distance from the grabbed cell's center in grid units.
+// Only forgive a near miss at one edge, never choose between two possible fits.
+export function touchPlacement(board, cells, x, y, offsetX, offsetY) {
+  if (canPlace(board, cells, x, y)) return { x, y };
+  const nearby = DIRECTIONS.filter(([dx, dy]) =>
+    Math.hypot(dx - offsetX, dy - offsetY) <= 0.78 &&
+    canPlace(board, cells, x + dx, y + dy));
+  if (nearby.length !== 1) return null;
+  return { x: x + nearby[0][0], y: y + nearby[0][1] };
+}
+
 export function placeCells(board, cells, originX, originY, value = 1) {
   for (const cell of cells) {
     const x = originX + cell.x;

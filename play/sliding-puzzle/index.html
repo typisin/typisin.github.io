@@ -32,8 +32,9 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/sliding-puzzle/" rel="canonical"/>
-<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
-<body class="min-h-screen bg-slate-900 flex flex-col">
+<link rel="stylesheet" href="/play/_shared/mobile-controls.css">
+<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|gomoku|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
+<body data-game="sliding-puzzle" class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
 
 <!-- Game Content -->
@@ -548,8 +549,17 @@
   }
 
   function getTileSize() {
-    return Math.min(80, Math.floor((window.innerWidth - 64) / cols));
+    const side = matchMedia('(orientation: landscape) and (max-height:490px) and (min-width:480px)').matches
+      ? Math.min(innerHeight - 16, innerWidth - 270) - 16
+      : innerWidth - 64;
+    return Math.min(80, Math.floor(side / cols));
   }
+
+  // Refit the current tiles after rotation, preserving the shuffle, moves and timer.
+  let lastTileSize;
+  window.addEventListener("resize", () => {
+    if (getTileSize() !== lastTileSize) renderBoard();
+  });
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -647,7 +657,7 @@
 
   function renderBoard() {
     const board = document.getElementById("puzzle-board");
-    const tileSize = getTileSize();
+    const tileSize = lastTileSize = getTileSize();
     const usePicture = tileMode === "picture" && pictureReady;
     board.style.gridTemplateColumns = `repeat(${cols}, ${tileSize}px)`;
     board.innerHTML = "";

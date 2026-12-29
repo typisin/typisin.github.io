@@ -204,3 +204,14 @@ label input{width:19px;height:19px;margin:0;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#scenery i{display:none}}
 [data-still] *,[data-still] *:after{animation:none!important;transition:none!important}
 [data-still] .spark,[data-still] .ripple{display:none}
+/* Confirming a stone must stay as easy as aiming one. */
+@media(pointer:coarse){
+  #place,#summary,.tools button,header .icon,header .chip { min-height:44px }
+  header .icon { width:44px }
+  #notice { gap:4px }
+}
+@media(pointer:coarse) and (max-width:340px){
+  header { gap:3px }
+  header .chip { padding-inline:5px }
+  h1 { font-size:19px; gap:4px }
+}

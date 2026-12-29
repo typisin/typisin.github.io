@@ -32,8 +32,9 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/2048/" rel="canonical"/>
-<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
-<body class="min-h-screen bg-slate-900 flex flex-col">
+<link rel="stylesheet" href="/play/_shared/mobile-controls.css">
+<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|gomoku|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
+<body data-game="2048" class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
 
 <!-- Game Content -->
@@ -303,7 +304,7 @@
 <div id="overlay">
 <h2 id="overlay-title">2048</h2>
 <p id="overlay-msg" style="color: #94a3b8; font-size: 0.85rem">Reach the 2048 tile!</p>
-<button class="play-btn" id="overlay-btn" onclick="newGame()">Start Game</button>
+<button class="play-btn" id="overlay-btn">Start Game</button>
 </div>
 </div>
 <div id="dpad">
@@ -396,11 +397,43 @@
   const STORAGE_KEY = "mini-2048-best";
   let grid,
     score,
-    best = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10),
+    best = 0,
     gameWon = false,
     newBestThisGame = false;
 
+  const saveKey = 'tappzo:2048:v1';
+  try { best = Number(localStorage.getItem(STORAGE_KEY)) || 0; } catch {}
   document.getElementById("best").textContent = best;
+  const overlay = document.getElementById('overlay');
+  document.getElementById('overlay-btn').onclick = () => {
+    if (isGameOver()) newGame();
+    else {
+      overlay.style.display = 'none';
+      document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'continue' } }));
+    }
+  };
+  function saveBoard() {
+    try {
+      if (isGameOver()) localStorage.removeItem(saveKey);
+      else localStorage.setItem(saveKey, JSON.stringify({grid, score}));
+    } catch {}
+  }
+
+  function restoreBoard() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(saveKey));
+      const valid = n => Number.isSafeInteger(n) && n >= 0 && (n === 0 || (n > 1 && Number.isInteger(Math.log2(n))));
+      if (!saved || !Array.isArray(saved.grid) || saved.grid.length !== 4 ||
+          !saved.grid.every(row => Array.isArray(row) && row.length === 4 && row.every(valid)) ||
+          !saved.grid.flat().some(Boolean) || !Number.isSafeInteger(saved.score) || saved.score < 0) return false;
+      grid = saved.grid;
+      score = saved.score;
+      if (isGameOver()) return false;
+      render();
+      showOverlay('Saved game', 'Score: ' + score, 'Continue');
+      return true;
+    } catch { return false; }
+  }
 
   function newGrid() {
     return Array.from({ length: 4 }, () => Array(4).fill(0));
@@ -415,7 +448,8 @@
   }
 
   function newGame() {
-    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
+    try { localStorage.removeItem(saveKey); } catch {}
     grid = newGrid();
     score = 0;
     gameWon = false;
@@ -443,6 +477,7 @@
   }
 
   function move(dir) {
+    if (overlay.style.display !== 'none') return;
     const prev = JSON.stringify(grid);
     if (dir === "left") grid = grid.map((r) => slide(r));
     else if (dir === "right") grid = grid.map((r) => slide([...r].reverse()).reverse());
@@ -465,10 +500,11 @@
       if (score > best) {
         best = score;
         newBestThisGame = true;
-        localStorage.setItem(STORAGE_KEY, best);
+        try { localStorage.setItem(STORAGE_KEY, best); } catch {}
         document.getElementById("best").textContent = best;
       }
     }
+    saveBoard();
     render();
     if (gameWon) {
       document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'win' } }));
@@ -527,7 +563,7 @@
   document.getElementById("board").addEventListener(
     "touchstart",
     (e) => {
-      touchStart = e.touches[0];
+      touchStart = e.touches.length === 1 && !e.target.closest("#overlay") ? e.touches[0] : null;
     },
     { passive: true }
   );
@@ -546,8 +582,11 @@
     { passive: true }
   );
 
-  newGame();
-  document.getElementById("overlay").style.display = "flex";
+  document.getElementById("board").addEventListener("touchcancel", () => { touchStart = null; });
+  if (!restoreBoard()) {
+    newGame();
+    overlay.style.display = 'flex';
+  }
 </script>
 </div>
 

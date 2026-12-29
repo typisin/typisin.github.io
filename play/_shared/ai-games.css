@@ -123,3 +123,23 @@ h2 { font-size: clamp(20px, 3vw, 28px); }
   .ai-icon { width: 66px; height: 66px; border-radius: 17px; }
   .ai-icon img { border-radius: 14px; }
 }
+
+/* Keep the first action and the finished-round screen usable in landscape. */
+@media (max-height: 460px), (max-width: 360px) {
+  .overlay { padding: 10px; justify-content: safe center; overflow-y: auto; }
+  .ai-panel { gap: 7px; padding: 12px 14px; flex: none; }
+  .ai-panel h1 { font-size: 25px; }
+  .ai-icon { width: clamp(36px, 14dvh, 58px); height: auto; aspect-ratio: 1; border-radius: 12px; }
+  .ai-icon img { border-radius: 10px; }
+  .ai-panel p { line-height: 1.4; }
+  .ai-panel .btn { margin-top: 0; }
+  .stage, .stage .card { min-width: 0; }
+}
+@media (max-height: 460px) {
+  .ai-panel .eyebrow { display: none; }
+  .ai-panel p { max-width: 60ch; }
+  .game-shell { padding: 6px 10px; gap: 6px; }
+  .stage .card { padding: 10px; }
+  .options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .option { padding: 9px; font-size: 13px; }
+}

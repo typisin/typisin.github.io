@@ -32,8 +32,9 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/minesweeper/" rel="canonical"/>
-<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
-<body class="min-h-screen bg-slate-900 flex flex-col">
+<link rel="stylesheet" href="/play/_shared/mobile-controls.css">
+<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|gomoku|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
+<body data-game="minesweeper" class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
 
 <!-- Game Content -->
@@ -413,7 +414,9 @@
   }
 
   function availableBoardWidth() {
-    return window.innerWidth - 32;
+    return matchMedia('(orientation: landscape) and (max-height:490px) and (min-width:480px)').matches
+      ? Math.min(innerHeight - 16, innerWidth - 270) - 8
+      : innerWidth - 32;
   }
 
   function getCellSize() {
@@ -422,6 +425,18 @@
     const maxCell = Math.floor((available - (cfg.cols - 1) * 2) / cfg.cols);
     return Math.min(32, Math.max(matchMedia('(pointer: coarse)').matches ? 26 : 20, maxCell));
   }
+
+  function sizeBoard(reset) {
+    const cs = getCellSize();
+    document.documentElement.style.setProperty("--cell-size", cs + "px");
+    document.getElementById("board").style.gridTemplateColumns = `repeat(${cols},${cs}px)`;
+    const scroller = document.getElementById("board-scroll");
+    if (reset) scroller.scrollLeft = scroller.scrollTop = 0;
+    document.querySelector('.flag-hint').textContent = cols * (cs + 2) - 2 > availableBoardWidth()
+      ? "Swipe or scroll sideways for more squares."
+      : "Tap to open · Right-click or hold to flag";
+  }
+  window.addEventListener("resize", () => sizeBoard(false));
 
   function newGame() {
     document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'reset' } }));
@@ -445,14 +460,7 @@
     document.getElementById("status").textContent = noGuess
       ? "Open any square. Every board is checked for a logical solution."
       : "Open any square to start. Your first move is safe.";
-    const cs = getCellSize();
-    document.documentElement.style.setProperty("--cell-size", cs + "px");
-    document.getElementById("board").style.gridTemplateColumns = `repeat(${cols},${cs}px)`;
-    const scroller = document.getElementById("board-scroll");
-    scroller.scrollLeft = 0;
-    document.querySelector('.flag-hint').textContent = cols * (cs + 2) - 2 > availableBoardWidth()
-      ? "Swipe or scroll sideways for more squares."
-      : "Tap to open · Right-click or hold to flag";
+    sizeBoard(true);
     showBest();
     render();
   }
@@ -563,7 +571,11 @@
         const label = revealed[r][c] ? (grid[r][c] < 0 ? 'mine' : String(grid[r][c])) : flagged[r][c] ? 'flagged' : 'hidden';
         cell.setAttribute('aria-label', 'Row ' + (r + 1) + ', column ' + (c + 1) + ', ' + label);
         cell.onclick = (e) => flagMode ? flag(e, r, c) : click(r, c);
-        cell.oncontextmenu = (e) => flag(e, r, c);
+        // Touch has a separate hold timer. A native contextmenu must not toggle it twice.
+        cell.oncontextmenu = (e) => {
+          if (e.pointerType === "touch" || longPressTimer) e.preventDefault();
+          else flag(e, r, c);
+        };
         cell.addEventListener("touchstart", (e) => onTouchStart(e, r, c), { passive: true });
         cell.addEventListener("touchend", (e) => onTouchEnd(e, r, c), { passive: true });
         cell.addEventListener("touchcancel", onTouchEnd, { passive: true });

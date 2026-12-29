@@ -32,8 +32,9 @@
 -->
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/pong/" rel="canonical"/>
-<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
-<body class="min-h-screen bg-slate-900 flex flex-col">
+<link rel="stylesheet" href="/play/_shared/mobile-controls.css">
+<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|gomoku|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
+<body data-game="pong" class="min-h-screen bg-slate-900 flex flex-col">
 <!-- Game Nav -->
 
 <!-- Game Content -->
@@ -485,6 +486,12 @@
 
   function updateControlsHint() {
     const el = document.getElementById("controls-hint");
+    if (matchMedia("(pointer: coarse)").matches) {
+      const sides = orientation === "vertical" ? ["top", "bottom"] : ["left", "right"];
+      el.textContent = gameMode === "pvp" ? "Drag on your half of the court"
+        : "Drag on the " + sides[playerSide === "left" ? 0 : 1] + " half to move";
+      return;
+    }
     if (orientation === "vertical") {
       if (gameMode === "pvp") {
         el.textContent = "A / D — P1 (top) · ← / → — P2 (bottom)";
@@ -1122,9 +1129,11 @@
     { passive: false }
   );
 
-  canvas.addEventListener("touchend", (e) => {
+  function releaseTouches(e) {
     for (const t of e.changedTouches) delete activeTouches[t.identifier];
-  });
+  }
+  canvas.addEventListener("touchend", releaseTouches);
+  canvas.addEventListener("touchcancel", releaseTouches);
 
   // Keyboard
   document.addEventListener("keydown", (e) => {

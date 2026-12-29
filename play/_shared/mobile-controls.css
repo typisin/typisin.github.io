@@ -1,0 +1,146 @@
+/* Shared by the compact board and card games. Keep play controls grouped with
+   the board inside the frame, leaving the existing help sections below it. */
+@media (pointer: coarse), (max-width: 740px) {
+  body[data-game] #game-wrapper { gap: 7px; padding: 8px; min-height: 0; }
+  body[data-game] #game-wrapper .score-row { gap: 5px; flex-wrap: nowrap; max-width: 100%; }
+  body[data-game] #game-wrapper .stat { flex: 1 1 auto; padding: 3px 7px; min-width: 0; }
+  body[data-game] #game-wrapper .stat-value { font-size: 16px; line-height: 1.2; white-space: nowrap; }
+  body[data-game] #game-wrapper .stat-label { font-size: 10px; letter-spacing: .04em; white-space: nowrap; }
+  body[data-game] #game-wrapper #status { font-size: 14px; min-height: 1.4em; }
+  body[data-game] #game-wrapper :is(.mode-row,.difficulty-row,.diff-row,.action-row,.control-row,.btn-row) { gap: 5px; max-width: 100%; }
+  body[data-game] :is(#lobby-overlay,#gameover-overlay,#win-overlay,#overlay,#game-wrapper) button:where(:not(.cell,.s-cell,.col-btn,.tile)) {
+    min-height: 44px; min-width: 44px; padding-inline: 9px; font-size: 13px; touch-action: manipulation;
+  }
+  body[data-game] :is(#lobby-overlay,#gameover-overlay,#win-overlay,#overlay,#game-wrapper) .play-btn { font-size: 15px; padding-inline: 16px; }
+  body[data-game] #game-wrapper button.dpad-btn { font-size: 19px; }
+  body[data-game] :is(#lobby-overlay,#gameover-overlay,#win-overlay,.overlay) {
+    padding: 10px; gap: 9px; justify-content: safe center; overflow-y: auto;
+  }
+  body[data-game] #game-wrapper .summary-row { gap: 5px; }
+  body[data-game] #game-wrapper .summary-stat { min-width: 0; padding: 4px 8px; }
+  body[data-game] .info-section { margin-top: 12px; }
+  body[data-game] .info-section summary { min-height: 44px; }
+  body[data-game] #start-screen .btn, body[data-game] #game-screen button.btn { min-height: 44px; touch-action: manipulation; }
+  body[data-game] #start-screen .start-wrap { padding: 10px; }
+  body[data-game] #start-screen .start-card { padding: 16px 12px; }
+  body[data-game] #start-screen .start-card p { font-size: 14px; margin-bottom: 10px; line-height: 1.45; }
+  body[data-game] #start-screen .start-card .start-rules { gap: 4px; margin-bottom: 12px; }
+  body[data-game="hearts"] #game-screen .trick:has(+ .pass-controls:not([hidden])) { display: none; }
+  body[data-game="2048"] #board { touch-action: none; user-select: none; }
+  body[data-game="2048"] #game-wrapper #header { gap: 14px; }
+  body[data-game="2048"] #game-wrapper .stat { flex: 0 1 94px; }
+  body[data-game="2048"] #game-wrapper .controls-hint { margin: 0; }
+  body[data-game="tictactoe"] #ai-diff-row { margin-top: 0 !important; }
+  body[data-game="solitaire"] #game-wrapper .draw-mode-row { gap: 4px; }
+  body[data-game="solitaire"] #game-wrapper .solitaire-rule-hint { order: 1; margin: 0; }
+  body[data-game="solitaire"] #game-wrapper .stat { padding-inline: 5px; }
+  body[data-game="solitaire"] #game-wrapper .action-btn { font-size: 12px; padding-inline: 6px; }
+  body[data-game="blackjack"] #game-wrapper #goal-hint { margin: 0 !important; }
+  body[data-game="blackjack"] #game-wrapper .bet-chips { flex-wrap: wrap; }
+  body[data-game="blackjack"] #game-wrapper .chip-btn[aria-label] { width: clamp(44px, 16vw, 58px); height: clamp(44px, 16vw, 58px); }
+  body[data-game="minesweeper"] #game-wrapper .ms-actions { flex-wrap: wrap; }
+  body[data-game="minesweeper"] #game-wrapper .ms-actions button { padding-inline: 5px; font-size: 12px; }
+  body[data-game="minesweeper"] #board-scroll { overscroll-behavior-x: contain; }
+  body[data-game="pong"] #game-wrapper .canvas-wrapper { width: min(600px, 100%); }
+  body[data-game="pong"] #pong { width: 100%; height: auto; }
+  body[data-game="pong"] #game-wrapper :is(#overlay,#gameover-overlay) {
+    padding: 5px; gap: 4px; overflow: auto; justify-content: safe center;
+  }
+  body[data-game="pong"] #game-wrapper #overlay .demo-label { font-size: 11px; }
+  body[data-game="pong"] #game-wrapper #overlay span + span,
+  body[data-game="pong"] #game-wrapper #go-icon { display: none; }
+  body[data-game="pong"] #game-wrapper .controls-hint { text-align: center; }
+  body[data-game="sudoku"] #game-wrapper #numpad { grid-template-columns: repeat(5,minmax(44px,1fr)); gap: 5px; }
+  body[data-game="sudoku"] #game-wrapper #numpad button { width: 100%; font-size: 16px; }
+}
+@media (max-width: 319px) {
+  body[data-game] #game-wrapper .stat { padding-inline: 3px; }
+  body[data-game] #game-wrapper .stat-value { font-size: 14px; }
+  body[data-game] #game-wrapper .mode-btn { padding-inline: 6px; }
+  body[data-game="tictactoe"] #board { gap: 4px; }
+}
+/* A short landscape viewport can accommodate the board beside its controls.
+   Cap the board by both available height and column width, including borders. */
+@media (orientation: landscape) and (max-height: 490px) and (min-width: 480px) {
+  body[data-game] :is(#lobby-overlay,#gameover-overlay,#win-overlay,.overlay),
+  body[data-game="freecell"] #game-wrapper #overlay {
+    padding: 6px 10px; gap: 5px; overflow-y: auto; justify-content: safe center;
+  }
+  body[data-game] :is(#lobby-overlay,#gameover-overlay,#win-overlay,.overlay) > span:first-child,
+  body[data-game="freecell"] #game-wrapper #overlay > span:first-child { display: none; }
+  body[data-game] #lobby-overlay h2 { font-size: 21px; }
+  body[data-game] #lobby-overlay p { font-size: 13px; max-width: 100%; }
+  body[data-game] #start-screen .start-card :is(.eyebrow,.start-note,.start-rules) { display: none; }
+  body[data-game] #start-screen .start-card h1 { font-size: 28px; margin-bottom: 8px; }
+  body[data-game] #start-screen .start-card { padding: 14px 20px; }
+  body[data-game] #start-screen .start-actions { flex-direction: row; flex-wrap: wrap; }
+  body:is([data-game="checkers"],[data-game="connect-four"],[data-game="reversi"],
+          [data-game="2048"],[data-game="tictactoe"],[data-game="sliding-puzzle"],
+          [data-game="sudoku"],[data-game="pong"],[data-game="minesweeper"]) #game-wrapper {
+    --side: min(calc(100dvh - 16px),calc(100vw - 270px));
+    display: grid; grid-template-columns: var(--side) minmax(0,244px); grid-auto-rows: max-content;
+    min-height: 100dvh; align-content: center; justify-content: center; justify-items: center; gap: 5px 10px;
+  }
+  body[data-game] #game-wrapper > * { grid-column: 2; }
+  body[data-game] #game-wrapper > :is(#board,#board-area,#grid-wrap,.board-wrapper,.canvas-wrapper,#board-scroll) {
+    grid-column: 1; grid-row: 1 / span 6; align-self: center;
+  }
+  body[data-game="checkers"] #board { --cell: calc((var(--side) - 6px) / 8); }
+  body[data-game="connect-four"] #board-area { --cell: calc((var(--side) - 46px) / 7); }
+  body[data-game="reversi"] #board-area { --cell: calc((var(--side) - 40px) / 8); }
+  body[data-game="2048"] #game-wrapper #board { width: min(var(--side), 340px); }
+  body[data-game="2048"] #game-wrapper #header { gap: 6px; }
+  body[data-game="sudoku"] #game-wrapper #sudoku-grid { width: min(var(--side), 414px); height: min(var(--side), 414px); }
+  body[data-game="sudoku"] #game-wrapper #numpad { width: 100%; }
+  body[data-game="sudoku"] #game-wrapper #status-msg:empty { display: none; }
+  body[data-game="tictactoe"] #game-wrapper #board {
+    --square: min(100px,calc((var(--side) - 16px) / 3));
+    grid-template-columns: repeat(3,var(--square)); grid-template-rows: repeat(3,var(--square));
+  }
+  body[data-game="tictactoe"] #game-wrapper .cell { width: var(--square); height: var(--square); }
+  body[data-game="pong"] #game-wrapper { grid-template-columns: min(calc(100dvh * 1.56),calc(100vw - 239px)) 212px; }
+  body[data-game="pong"] #game-wrapper .controls-hint { line-height: 1.25; font-size: 12px; }
+  body[data-game="minesweeper"] #game-wrapper .difficulty-row { display: grid; grid-template-columns: repeat(2,1fr); }
+  body[data-game="minesweeper"] #game-wrapper #board-scroll { max-height: var(--side); max-width: 100%; overflow: auto; }
+  body[data-game="minesweeper"] #game-wrapper .flag-hint { font-size: 11px; }
+  body[data-game="sliding-puzzle"] #game-wrapper .diff-row button { padding-inline: 6px; }
+  body[data-game="sliding-puzzle"] #game-wrapper .stat { padding-inline: 5px; }
+  body[data-game="blackjack"] #game-wrapper #game-area {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; max-width: 680px !important;
+  }
+  body[data-game="blackjack"] #game-area > div:nth-child(-n+2) { margin-bottom: 0 !important; }
+  body[data-game="blackjack"] #game-area > div:nth-child(n+3) { grid-column: 1/-1; }
+  body[data-game="blackjack"] #game-area #bet-area { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  body[data-game="blackjack"] #game-area #bet-area > p { display: none; }
+  body[data-game="blackjack"] #game-wrapper .chip-btn[aria-label] { width: 46px; height: 46px; }
+  body:is([data-game="solitaire"],[data-game="freecell"]) #game-wrapper {
+    display: grid; grid-template-columns: min(135dvh,calc(100vw - 204px)) 178px;
+    grid-template-rows: auto auto; gap: 5px; justify-content: center; justify-items: center;
+  }
+  body[data-game] #game-wrapper > :is(#solitaire-board,#game-board) { grid-column: 1; grid-row: 1/3; }
+  body:is([data-game="solitaire"],[data-game="freecell"]) #game-wrapper .score-row { align-self: end; }
+  body:is([data-game="solitaire"],[data-game="freecell"]) #game-wrapper .stat { padding-inline: 3px; }
+  body:is([data-game="solitaire"],[data-game="freecell"]) #game-wrapper .stat-value { font-size: 14px; }
+  body:is([data-game="solitaire"],[data-game="freecell"]) #game-wrapper :is(.draw-mode-row,.control-row) {
+    align-self: start; flex-wrap: wrap; justify-content: center;
+  }
+  body[data-game="solitaire"] #game-wrapper .solitaire-rule-hint { grid-column: 1/-1; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .game-header { gap: 4px; padding: 3px 6px; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .brand { display: none; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .scoreboard { gap: 3px; order: 0; width: auto; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .table-area { gap: 4px; padding: 4px; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .message { min-height: 0; font-size: 13px; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen :is(.pass-controls,.discard-controls) { padding-block: 2px; }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .hand {
+    display: grid; justify-content: center; gap: 3px; min-height: 0; padding: 5px 1px 1px;
+    grid-template-columns: repeat(6, minmax(0,44px));
+  }
+  body:is([data-game="hearts"],[data-game="cribbage"]) #game-screen .hand .card { margin: 0; width: 100%; padding: 3px; }
+  body[data-game="hearts"] #game-screen .hand { grid-template-columns: repeat(13,minmax(0,48px)); }
+  body[data-game="hearts"] #game-screen .trick { padding: 3px; }
+  body[data-game="hearts"] #game-screen .opponent { min-height: 30px; padding: 2px 5px; }
+  body[data-game="hearts"] #game-screen .slot { min-height: 0; gap: 2px; }
+  body[data-game="hearts"] #game-screen .hand .big-suit { font-size: 15px; }
+  body[data-game="cribbage"] #game-screen .info-panel { padding-block: 2px; gap: 2px; }
+  body[data-game="solitaire"] #game-wrapper .draw-mode-row > span { display: none; }
+}

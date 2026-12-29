@@ -802,7 +802,9 @@ board.onpointermove=e=>{
 };
 function clearHover(){pointer=null;hoverTip='';previewPath=null;hud()}
 board.onpointerleave=()=>{if(!drag)clearHover()};
-board.onpointercancel=()=>{drag=null;clearHover()};
+board.onpointercancel=board.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId){drag=null;clearHover()}
+};
 board.onpointerup=e=>{
  if(!drag||e.pointerId!==drag.id)return;
  const g=drag,{x,y,p}=getPoint(e);drag=null;clearHover();

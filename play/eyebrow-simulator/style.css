@@ -168,7 +168,9 @@ dialog section .line small { font-size:13px }
   .stars { font-size:17px }
 }
 @media (max-height:340px) and (min-width:500px) {
-  main { padding-block:4px; --gap:3px }
+  main { padding-block:2px; --gap:2px }
+  .panel { animation:none }
+  .panel .brief { line-height:1.1 }
   .tools button { min-height:46px }
   .panel .line small { font-size:11px }
   .panel p { font-size:12px }
@@ -176,3 +178,12 @@ dialog section .line small { font-size:13px }
   .mirror,.compare { max-width:calc((100dvh - 106px)*2) }
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
+/* Keep the swatches and view switch reachable while leaving the mirror room. */
+@media(pointer:coarse) and (min-height:590px) {
+  .dyes button,.views button,#album { min-height:44px }
+  main { --room:calc(100dvh - 404px) }
+}
+@media(pointer:coarse) and (max-height:589px) {
+  #finish,.dyes button,.views button { min-height:44px }
+  main { --room:calc(100dvh - 394px) }
+}

@@ -432,6 +432,8 @@ kbd {
 }
 @media(max-height: 480px) {
   .panel-head, .tray-head, .brand, .round { display: none }
+  .board-panel { grid-template-rows:minmax(0,1fr) auto }
+  .hint { min-height:14px; margin-top:4px }
   .overlay-card { padding: 12px }
   .overlay h2 { font-size: 26px }
 }
@@ -481,6 +483,20 @@ kbd {
 }
 #pieceTools[data-side="above"]::after { top: auto; bottom: -6px; transform: rotate(225deg) }
 .tray-panel.dragging #pieceTools { visibility: hidden }
+.tray .turn-guide { position:relative; border-color:var(--amber) }
+.tray .turn-guide::after {
+  content:'↶'; position:absolute; top:-4px; right:-3px; z-index:1;
+  font:800 19px/22px system-ui; text-align:center;
+  width:22px; border-radius:50%; background:var(--amber); color:#14362e;
+  box-shadow:0 1px 4px #0009; pointer-events:none;
+}
+#pieceTools #rotateBtn.turn-guide { color:#122820; background:var(--amber) }
+@media (prefers-reduced-motion:no-preference) {
+  .tray .turn-guide::after, #rotateBtn.turn-guide svg { animation:quarter-turn 1.5s ease-in-out 3, quarter-turn 1.5s 8s ease-in-out 2 }
+  .tray .starter:not(.selected) img { animation:invite 1.7s ease-in-out 3 }
+  @keyframes quarter-turn { 45%,70% { transform:rotate(-90deg) } }
+  @keyframes invite { 50% { transform:translateY(-3px) } }
+}
 .tray-panel .piece.selected { border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint), 0 0 18px #86e8b531 }
 .cuttable { border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--amber); background: #ffc65c22 }
 .cut-mode .piece.selected .tray-cell:not(.cuttable) { opacity: .5 }
@@ -507,6 +523,10 @@ kbd {
 .result h2 { font-size: clamp(22px, 3.3vw, 38px); line-height: 1.1; letter-spacing: -.04em }
 .result .lead { color: var(--mint); font-weight: 700 }
 .result .overlay-stats { margin: 6px 0; font-size: 14px }
+.level-progress { display:inline-flex; align-items:center; gap:3px }
+.level-progress i { width:10px; height:7px; border-radius:3px; background:#ffffff2e }
+.level-progress .cleared { background:var(--mint) }
+.level-progress .current { background:var(--amber) }
 .result .overlay-actions { margin-top: 16px; gap: 6px }
 .result .btn { min-height: 44px; font-size: 13px; padding: 8px 12px }
 @media (max-width: 700px), (max-height: 480px) {
@@ -516,6 +536,12 @@ kbd {
   .result .overlay-actions { margin-top: 9px }
   .result .overlay-stats { font-size: 12px }
   .result .btn { padding-inline: 8px; font-size: 12px }
+}
+@media(max-height:540px) and (orientation:portrait) {
+  .result .overlay-card { padding:0 }
+  .result .kicker, .result h2 { font-size:16px; margin:0 }
+  .result .overlay-stats, .result .overlay-actions { margin:2px auto }
+  .result .btn { min-height:36px; padding:5px 9px }
 }
 
 .offcut { position: fixed; z-index: 75; pointer-events: none }
@@ -569,4 +595,44 @@ kbd {
 @media(max-width: 355px) {
   .daily-result .overlay-card { padding: 1px }
   .daily-result .btn { padding-inline: 5px }
+}
+
+/* One row of tools frees space for touch targets on the inline Friendly board. */
+html[data-inline] .tool-dock, html[data-inline] .mode-badge { display:none }
+html[data-inline] .hud-actions #pieceTools { display:contents }
+html[data-inline] #pieceTools .btn { padding:4px 1px; font-size:11px; gap:2px }
+html[data-inline] .board { touch-action:pan-y }
+html[data-inline] .hint { font-size:12px }
+html[data-inline] .tray-panel:has(.result) { overflow:auto }
+@media (max-height:480px) {
+  html[data-inline] .hint { font-size:11px; min-height:27px }
+}
+
+@media (pointer:coarse), (max-width:700px) {
+  .hud .btn, .hud-actions .btn, #pieceTools .btn, .overlay .btn {
+    min-height:44px; min-width:44px; touch-action:manipulation;
+  }
+  #pieceTools { padding:1px }
+  .hud { padding-block:2px }
+  .hud-actions { padding-block:1px }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .app { min-height:0 }
+  html[data-inline] .app {
+    padding:4px; gap:4px; grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);
+    grid-template-rows:auto minmax(0,1fr)
+  }
+  html[data-inline] .brand, html[data-inline] .hud .round { display:none }
+  html[data-inline] .hud-actions { grid-row:1; padding:1px; gap:2px }
+  html[data-inline] .hud { padding:1px 3px; gap:3px }
+  html[data-inline] .hud .btn, html[data-inline] .stat { font-size:11px; padding-inline:4px }
+  html[data-inline] .arena { grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+  html[data-inline] .board-panel, html[data-inline] .tray-panel { padding:4px }
+  html[data-inline] .hint { min-height:14px; margin-top:2px }
+  html[data-inline] .board { border-width:2px; padding:3px; gap:2px }
+}
+@media (max-height:480px) and (orientation:portrait) {
+  html[data-inline] .board { padding:3px; gap:2px; border-width:2px }
+  html[data-inline] .board-panel { padding:3px }
+  html[data-inline] .app { gap:3px; padding:3px }
 }

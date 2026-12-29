@@ -39,3 +39,31 @@ label{display:grid;text-align:left;font-size:14px;gap:6px;color:var(--soft)}
 @media(hover:hover){button:hover:enabled{filter:brightness(1.12);transform:translateY(-2px)}button.alt:hover:enabled,.tile:hover:enabled{border-color:var(--hi);background:#ffffff21}}
 @media(max-width:370px),(max-height:520px){main{padding:10px;gap:9px}.panel{gap:10px}.card{padding:11px}header,header b{font-size:12px}p{font-size:14px}button{padding:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+button.quiet { min-height:44px }
+#hintbox { min-height:44px }
+#guess { grid-template-columns:minmax(0,1fr) auto }
+#answer,#words { scroll-margin-block:60px; font-size:16px }
+@media (max-height:480px) and (min-width:480px) {
+  main { padding:5px 10px; gap:5px }
+  .panel { gap:7px; max-width:690px }
+  .panel h1 { font-size:24px }
+  .panel h2 { font-size:19px }
+  .panel p { line-height:1.3; font-size:13px }
+  .panel:has(#daily),.panel:has(#deal) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; column-gap:15px }
+  .panel:has(#daily)>:is(:first-child,h1,p,small),.panel:has(#deal)>:is(.agents,h1,p) { grid-column:1 }
+  .panel:has(#daily)>#daily,.panel:has(#deal)>.card { grid-column:2; grid-row:1 }
+  .panel:has(#daily)>:is(.choices,label,#free),.panel:has(#deal)>#deal { grid-column:2; grid-row:2 }
+  .panel:has(#region)>.row .flag { width:24% }
+  .panel:has(#region):has(#daily)>.choices { grid-row:3 }
+  .panel:has(#deal)>.card { grid-row:1/3; padding:6px; gap:4px }
+  .panel:has(#deal)>#deal { grid-row:3 }
+  .panel .arrows { font-size:44px }
+  .panel .demo { font-size:12px; gap:4px }
+  .panel .demo b { padding:6px }
+  .panel .card .flag { max-height:16dvh; object-fit:contain }
+}
+@media (max-height:360px) {
+  .panel:has(#guess) .trail, .panel:has(#guess) #mask { font-size:13px }
+  .panel:has(#guess) .trail span { padding:4px }
+}
