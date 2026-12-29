@@ -6,7 +6,7 @@
 - [Quick Games](https://tappzo.com/categories/quick-games/): Imposter Game, Guess the Flag, Higher or Lower, Eyebrow Simulator and Word Chain
 - [Home](https://tappzo.com/): browser games hub
 - [Daily Games](https://tappzo.com/daily-games/) — shared daily challenges for Gomoku, 2048 Snake, Wickbound and Block Puzzle Torture
-- [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview six free games and generate responsive iframe code
+- [Game Embed Builder](https://tappzo.com/tools/game-embed/) — preview five free games and generate responsive iframe code
 - [Gomoku Online](https://tappzo.com/games/gomoku/) — freestyle five in a row on a 15×15 board, four computer levels, same-screen two-player games and daily puzzles
 - [Wickbound](https://tappzo.com/games/wickbound/): original solo roguelike card game with a nine-room adventure and daily challenge
 - [AI Browser Games](https://tappzo.com/ai-browser-games/): original AI mini games

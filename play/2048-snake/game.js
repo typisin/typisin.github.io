@@ -710,7 +710,6 @@ function modal(){
      button('Resume','resume',pause,'action main');
    }else resultControls();
    button(day?'Retry this board':'New run','reset',restart,paused?'action':'action main');
-   if(!paused)window.tappzoEmbedReturn?.(dialog);
  }
  anim(dialog,[{opacity:0,scale:.91,translate:'0 8px'},{opacity:1,scale:1,translate:'0 0'}],192);
  if(root.contains(document.activeElement))dialog.querySelector('button')?.focus({preventScroll:true});

@@ -3,6 +3,8 @@
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+  const combat = combatArt(ctx);
+  const light = battlefieldLighting(false);
   const W = 960, H = 540, TAU = Math.PI * 2;
 
   const overlay = document.getElementById('overlay');
@@ -39,8 +41,8 @@
     { x: 517, y: 76 }, { x: 86, y: 211 }, { x: 265, y: 209 }, { x: 538, y: 247 }, { x: 757, y: 264 },
     { x: 897, y: 305 }, { x: 269, y: 415 }, { x: 362, y: 457 }, { x: 584, y: 470 }, { x: 810, y: 491 }
   ];
-  const SPOT_RX = 38, SPOT_RY = 26;
-  const SPOT_HIT_RX = 44, SPOT_HIT_RY = 31;
+  const SPOT_RX = 36, SPOT_RY = 19;
+  const SPOT_HIT_RX = 46, SPOT_HIT_RY = 39;
   const TOTAL_WAVES = 6;
   const START_GOLD = 260;
   const START_LIVES = 15;
@@ -514,6 +516,7 @@
   // Run lifecycle
   // ---------------------------------------------------------------------------
   function reset() {
+    combat.reset();
     gold = START_GOLD;
     lives = START_LIVES;
     wave = 0;
@@ -612,6 +615,7 @@
   function killEnemy(e, now) {
     if (e.dead) return;
     e.dead = true;
+    combat.defeat(e, now);
     totalKills++;
     gold += e.reward;
     goldEarned += e.reward;
@@ -758,8 +762,8 @@
     if (gameState !== 'playing' || waveActive || wave >= TOTAL_WAVES) return;
     if (early && nextWaveTimer > 0.8) {
       gold += 15;
-      addFloater(W / 2, 108, '+15 early call', '#ffd166', 14);
-      addRing(W / 2, 115, 12, 60, 'rgba(255,209,102,.65)', 0.5, 2.5);
+      addFloater(335, 70, '+15 early call', '#ffd166', 22);
+      addRing(335, 70, 12, 60, 'rgba(255,209,102,.65)', 0.5, 2.5);
     }
     wave++;
     currentEvent = EVENTS[waveEvents[wave - 1]];
@@ -774,10 +778,10 @@
 
     if (currentEvent.id === 'supplyDrop') {
       gold += 70;
-      addFloater(W / 2, 130, '+70 supply', '#ffe08a', 16);
+      addFloater(335, 110, '+70 supply', '#ffe08a', 22);
       for (let i = 0; i < 20; i++) {
         particles.push({
-          x: W / 2 + (Math.random() - 0.5) * 90, y: 120 + Math.random() * 30,
+          x: 335 + (Math.random() - 0.5) * 90, y: 105 + Math.random() * 30,
           vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 80,
           life: 0.9 + Math.random() * 0.4, max: 1.1, size: 3 + Math.random() * 2,
           color: '#ffd166', gravity: 90, glow: true
@@ -887,48 +891,59 @@
     updateHud();
   }
 
+  const firePoints = { archer: .64, cannon: .57, frost: .64, tesla: .73, flame: .56 };
+  function launchHeight(t) {
+    return t.y - towerHeight(t, t.level) * firePoints[t.base.key];
+  }
+
   function fireTower(t, now) {
     if (t.base.key === 'tesla') return fireTesla(t, now);
     if (t.base.key === 'flame') return fireFlame(t, now);
     const target = findTarget(t);
     if (!target) return false;
 
+    const muzzle = launchHeight(t);
     if (t.base.key === 'archer') {
       const targets = [target];
       if (t.multi > 1) targets.push(findTarget(t, target) || target);
       targets.forEach((tg, i) => {
         projectiles.push({
-          x: t.x + (i === 0 ? -8 : 8), y: t.y - 30 - i * 5, target: tg,
+          x: t.x + (i === 0 ? -8 : 8), y: muzzle - i * 5, target: tg,
           damage: t.damage, splash: 0, slow: 0, slowDur: 0, speed: t.base.projSpeed,
           color: t.base.color, type: 'archer', stun: 0, trailTimer: 0, offset: i * 0.03
         });
       });
-      spawnParticles(t.x, t.y - 30, 2, { color: '#e8fff8', speed: 35, life: 0.18, size: 1.6, random: false, angle: -1.1, spread: 1.6 });
+      spawnParticles(t.x, muzzle, 2, { color: '#e8fff8', speed: 35, life: 0.18, size: 1.6, random: false, angle: -1.1, spread: 1.6 });
       sfx('arrow');
       return true;
     }
 
     if (t.base.key === 'cannon') {
       projectiles.push({
-        x: t.x, y: t.y - 24, target, damage: t.damage, splash: t.splash, slow: 0, slowDur: 0,
+        x: t.x, y: muzzle, target, damage: t.damage, splash: t.splash, slow: 0, slowDur: 0,
         speed: t.base.projSpeed, color: t.base.color, type: 'cannon', stun: t.stun, trailTimer: 0, offset: 0
       });
-      spawnParticles(t.x, t.y - 34, 6, { color: '#ffcf87', speed: 70, life: 0.3, size: 2.2, up: 14 });
+      spawnParticles(t.x, muzzle, 6, { color: '#ffcf87', speed: 70, life: 0.3, size: 2.2, up: 14 });
       sfx('cannon');
       return true;
     }
 
     if (t.base.key === 'frost') {
       projectiles.push({
-        x: t.x, y: t.y - 28, target, damage: t.damage, splash: t.splash, slow: t.slow,
+        x: t.x, y: muzzle, target, damage: t.damage, splash: t.splash, slow: t.slow,
         slowDur: t.slowDur, speed: t.base.projSpeed, color: t.base.color, type: 'frost',
         stun: 0, trailTimer: 0, offset: 0
       });
-      spawnParticles(t.x, t.y - 32, 3, { color: '#b9ecff', speed: 34, life: 0.25, size: 1.8, random: false, angle: -1.4, spread: 1.2 });
+      spawnParticles(t.x, muzzle, 3, { color: '#b9ecff', speed: 34, life: 0.25, size: 1.8, random: false, angle: -1.4, spread: 1.2 });
       sfx('frost');
       return true;
     }
     return false;
+  }
+
+  // Wolf frames have a low torso and transparent space above the back.
+  function aimY(enemy) {
+    return enemy.y + (enemy.kind === 'wolf' ? 10 : -7);
   }
 
   function fireTesla(t, now) {
@@ -937,16 +952,16 @@
     const hit = new Set();
     let current = first;
     let damage = t.damage;
-    let fromX = t.x, fromY = t.y - 34;
+    let fromX = t.x, fromY = launchHeight(t);
     const maxHops = t.chain || 3;
     for (let hop = 0; hop < maxHops && current; hop++) {
       hit.add(current);
-      addBeam(fromX, fromY, current.x, current.y - 6, '#c4b5fd', 4.2, 0.26);
-      addBeam(fromX, fromY, current.x, current.y - 6, '#ffffff', 1.5, 0.2);
-      addFlash(current.x, current.y - 6, 26, 'rgba(210,196,255,.55)', 0.16);
+      addBeam(fromX, fromY, current.x, aimY(current), '#c4b5fd', 4.2, 0.26);
+
+      addFlash(current.x, aimY(current), 26, 'rgba(210,196,255,.55)', 0.16);
       damageEnemy(current, damage, 'magic', now, { showDamage: hop === 0 });
-      spawnParticles(current.x, current.y - 6, 5, { color: '#d8c8ff', speed: 55, life: 0.25, size: 2 });
-      fromX = current.x; fromY = current.y - 6;
+      spawnParticles(current.x, aimY(current), 5, { color: '#d8c8ff', speed: 55, life: 0.25, size: 2 });
+      fromX = current.x; fromY = aimY(current);
       damage *= 0.72;
       let next = null, best = Infinity;
       for (const e of enemies) {
@@ -956,8 +971,8 @@
       }
       current = next;
     }
-    addRing(t.x, t.y - 30, 8, 36, 'rgba(185,164,255,.75)', 0.25, 2);
-    spawnParticles(t.x, t.y - 34, 4, { color: '#e2d9ff', speed: 60, life: 0.2, size: 2 });
+    addRing(t.x, launchHeight(t), 8, 36, 'rgba(185,164,255,.75)', 0.25, 2);
+    spawnParticles(t.x, launchHeight(t), 4, { color: '#e2d9ff', speed: 60, life: 0.2, size: 2 });
     sfx('tesla');
     return true;
   }
@@ -965,7 +980,7 @@
   function fireFlame(t, now) {
     const target = findTarget(t, null, t.range + 8);
     if (!target) return false;
-    const ox = t.x, oy = t.y - 24;
+    const ox = t.x, oy = launchHeight(t);
     const angle = Math.atan2(target.y - oy, target.x - ox);
     const range = t.range + 14;
     const spread = t.base.cone || 0.52;
@@ -1104,10 +1119,11 @@
       p.offset -= dt;
       if (p.offset > 0) continue;
       if (!p.target || p.target.dead) { p.dead = true; continue; }
-      const tx = p.target.x, ty = p.target.y - 10;
+      const tx = p.target.x, ty = aimY(p.target);
       const dx = tx - p.x, dy = ty - p.y;
       const d = Math.hypot(dx, dy);
       const move = p.speed * dt;
+      p.travel = (p.travel || 0) + move;
       p.trailTimer -= dt;
       if (p.trailTimer <= 0) {
         p.trailTimer = p.type === 'cannon' ? 0.035 : (p.type === 'frost' ? 0.045 : 0.06);
@@ -1232,8 +1248,8 @@
     if (imgReady(img)) {
       const h = 115;
       const w = h * img.naturalWidth / img.naturalHeight;
-      ctx.fillStyle = 'rgba(0,0,0,.28)';
-      ctx.beginPath(); ctx.ellipse(anchorX, groundY - 6, w * 0.4, 10, 0, 0, TAU); ctx.fill();
+      light.cast(ctx, img, anchorX, groundY - 14, h);
+      light.contact(ctx, anchorX, groundY - 14, w * .58, 24);
       ctx.drawImage(img, anchorX - w / 2, groundY - h, w, h);
       const flicker = 0.5 + 0.5 * Math.sin(now * 9.3);
       for (const [dx, dy, r] of [[-38, -42, 21], [40, -44, 19]]) {
@@ -1310,36 +1326,32 @@
   function drawBuildSpots(now) {
     for (const s of SPOTS) {
       if (imgReady(IMG.pad)) {
-        const padW = 88, padH = padW * IMG.pad.naturalHeight / IMG.pad.naturalWidth;
+        const padW = 105, padH = padW * IMG.pad.naturalHeight / IMG.pad.naturalWidth;
         ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,.2)';
-        ctx.beginPath(); ctx.ellipse(s.x, s.y + padH * 0.28, padW * 0.45, padH * 0.26, 0, 0, TAU); ctx.fill();
-        ctx.drawImage(IMG.pad, s.x - padW / 2, s.y - padH / 2, padW, padH);
+        light.contact(ctx, s.x + 3, s.y + 6, 56, 28);
+        ctx.drawImage(light.tint(IMG.pad, true), s.x - padW / 2, s.y - padH / 2 + 3, padW, padH);
         ctx.restore();
       }
       if (towers.some(t => t.spot === s)) continue;
       const active = selectedType != null;
       const hovered = hoverSpot === s;
       const pulse = active ? 0.5 + 0.5 * Math.sin(now * 5) : 0;
-      if (active || hovered) {
+      if (hovered) {
         ctx.save();
-        ctx.strokeStyle = hovered ? 'rgba(255,236,170,.95)' : `rgba(255,255,255,${0.42 + pulse * 0.36})`;
-        ctx.lineWidth = hovered ? 2.6 : 1.8;
-        ctx.setLineDash(hovered ? [] : [6, 5]);
-        ctx.shadowColor = hovered ? 'rgba(255,209,102,.8)' : 'rgba(255,255,255,.25)';
-        ctx.shadowBlur = hovered ? 16 : 5;
+        ctx.strokeStyle = 'rgba(255,236,170,.95)';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(255,209,102,.8)';
+        ctx.shadowBlur = 12;
         ctx.beginPath();
-        ctx.ellipse(s.x, s.y, SPOT_RX + pulse * 2 + (hovered ? 2 : 0), SPOT_RY + pulse * 1.3 + (hovered ? 1 : 0), 0, 0, TAU);
+        ctx.ellipse(s.x, s.y, SPOT_RX + pulse * 2, SPOT_RY + pulse, 0, 0, TAU);
         ctx.stroke();
-        if (hovered) {
-          ctx.fillStyle = 'rgba(255,209,102,.16)';
-          ctx.beginPath(); ctx.ellipse(s.x, s.y, SPOT_RX, SPOT_RY, 0, 0, TAU); ctx.fill();
-        }
+        ctx.fillStyle = 'rgba(255,209,102,.16)';
+        ctx.fill();
         ctx.restore();
       }
       ctx.save();
       ctx.fillStyle = active || hovered ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.45)';
-      ctx.shadowColor = 'rgba(255,255,255,.7)'; ctx.shadowBlur = active ? 8 : 2;
+      ctx.shadowColor = '#001832'; ctx.shadowBlur = 5;
       ctx.fillRect(s.x - 2, s.y - 9, 4, 18);
       ctx.fillRect(s.x - 9, s.y - 2, 18, 4);
       ctx.restore();
@@ -1393,209 +1405,224 @@
     ctx.restore();
   }
 
-  function drawTowers(now) {
-    for (const t of towers) {
-      const upAge = t.upgradeStart != null ? now - t.upgradeStart : 999;
-      const upgrading = upAge >= 0 && upAge < 1.35;
-      let showLevel = t.level;
-      let scaleBoost = 1;
-      if (upgrading) {
-        if (upAge < 0.32) {
-          showLevel = t.upgradeFrom || t.level;
-          scaleBoost = 1 - 0.06 * Math.sin((upAge / 0.32) * Math.PI);
-        } else {
-          const k = upAge - 0.32;
-          scaleBoost = 1 + 0.27 * Math.exp(-k * 5.5) * Math.cos(k * 21);
-        }
-      }
-
-      // Ground shadow.
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.26)';
-      ctx.beginPath(); ctx.ellipse(t.x, t.y + 27, 27, 10, 0, 0, TAU); ctx.fill();
-      ctx.restore();
-
-      if (selectedTower === t) {
-        ctx.save();
-        ctx.strokeStyle = upgrading ? 'rgba(255,240,180,1)' : 'rgba(255,248,210,.95)';
-        ctx.lineWidth = upgrading ? 3 : 2.5;
-        ctx.shadowColor = 'rgba(255,209,102,.65)'; ctx.shadowBlur = 12;
-        ctx.beginPath(); ctx.ellipse(t.x, t.y + 9, 34, 24, 0, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-
-      if ((currentEvent && currentEvent.id === 'manaSurge' && waveActive) || rallyTime > 0) {
-        ctx.save();
-        ctx.strokeStyle = rallyTime > 0 ? 'rgba(255,209,102,.45)' : 'rgba(167,139,250,.5)';
-        ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
-        ctx.beginPath(); ctx.ellipse(t.x, t.y + 8, 37 + Math.sin(now * 5 + t.x) * 2, 26, 0, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-
-      if (upgrading) drawUpgradeAura(t, upAge, now);
-
-      const spr = towerImage(t.base.key, showLevel);
-      const timeSinceFire = now - (t.lastFire || -99);
-      const jolt = timeSinceFire < 0.15 ? 1 + (0.15 - timeSinceFire) * 0.45 : 1;
-      const breathe = 1 + Math.sin(now * 1.8 + t.x * 0.2) * 0.008;
-
-      ctx.save();
-      ctx.translate(t.x, t.y + 30);
-      ctx.scale(jolt * breathe * scaleBoost, jolt * breathe * scaleBoost);
-      if (upgrading) {
-        ctx.shadowColor = 'rgba(255,225,145,.95)';
-        ctx.shadowBlur = 20 * clamp((1.3 - upAge) / 0.8, 0, 1);
-      }
-      if (spr) {
-        const size = 112 + (t.level - 1) * 2;
-        ctx.drawImage(spr, -size / 2, -size, size, size);
-      } else {
-        ctx.translate(0, -30);
-        ctx.shadowColor = t.base.color; ctx.shadowBlur = 16;
-        ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = t.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.stroke();
-        ctx.fillStyle = t.base.color; ctx.font = '800 20px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.base.icon, 0, 1);
-      }
-      ctx.restore();
-
-      // Level pips; the new pip pops during the upgrade.
-      for (let i = 0; i < t.level; i++) {
-        const isNewPip = upgrading && i === t.level - 1;
-        const pop = isNewPip && upAge >= 0.32 && upAge < 0.9
-          ? 1 + 1.6 * Math.max(0, 1 - Math.abs((upAge - 0.55) / 0.28))
-          : 1;
-        ctx.save();
-        ctx.fillStyle = isNewPip && upAge >= 0.32 ? '#fff9dc' : '#ffe9a3';
-        ctx.shadowColor = 'rgba(255,209,102,.9)'; ctx.shadowBlur = isNewPip ? 10 : 4;
-        ctx.beginPath(); ctx.arc(t.x - (t.level - 1) * 4 + i * 8, t.y + 38, 2.4 * pop, 0, TAU); ctx.fill();
-        ctx.restore();
-      }
-
-      // 8-frame upgrade burst.
-      if (upAge >= 0 && upAge < 1.05) {
-        const idx = Math.min(7, Math.floor(upAge / 0.08));
-        const fx = IMG[`fx-${idx + 1}`];
-        if (imgReady(fx)) {
-          ctx.save();
-          ctx.globalAlpha = clamp(1 - Math.max(0, upAge - 0.72) / 0.32, 0, 1);
-          const fxSize = 220;
-          ctx.drawImage(fx, t.x - fxSize / 2, t.y - 68, fxSize, fxSize);
-          ctx.restore();
-        }
-      }
-
-      // Floating LEVEL label, kept on-screen for towers at the very top.
-      if (upgrading) {
-        const label = t.level === 3 ? 'MAX LEVEL' : `LEVEL ${t.level}`;
-        const rise = Math.min(26, Math.max(0, upAge - 0.32) * 46);
-        const labelY = t.y > 130 ? t.y - 88 - rise : t.y + 74 + rise;
-        ctx.save();
-        ctx.globalAlpha = clamp((1.35 - upAge) / 0.32, 0, 1);
-        ctx.font = '900 18px ui-sans-serif, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = 'rgba(18,11,4,.92)';
-        ctx.strokeText(label, t.x, labelY);
-        const textGrad = ctx.createLinearGradient(0, labelY - 18, 0, labelY + 4);
-        textGrad.addColorStop(0, '#fffce6');
-        textGrad.addColorStop(0.55, '#ffe08a');
-        textGrad.addColorStop(1, '#ff9c3a');
-        ctx.fillStyle = textGrad;
-        ctx.fillText(label, t.x, labelY);
-        ctx.font = '800 9px ui-sans-serif, system-ui, sans-serif';
-        ctx.lineWidth = 3;
-        ctx.strokeText('UPGRADE COMPLETE', t.x, labelY + 18);
-        ctx.fillStyle = 'rgba(255,244,204,.92)';
-        ctx.fillText('UPGRADE COMPLETE', t.x, labelY + 18);
-        ctx.restore();
-      }
-
-      if (upgrading && upAge > 1.3) t.upgradeStart = null;
-    }
+  function towerHeight(t, level) {
+    const base = { archer: 95, cannon: 80, frost: 85, flame: 91, tesla: 96 };
+    return Math.min(base[t.base.key] + 4 * (level - 1), t.y / .82);
   }
 
-  function drawEnemies(now) {
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const slowed = e.slowUntil > now;
-      const enraged = e.boss && e.enraged;
-      const frames = ENEMY_FRAMES[e.kind];
-      let spr = enemySprite(e.kind);
-      if (frames && frames.length) {
-        const fi = ((Math.floor((e.walkTime || 0) * (e.walkFps || 8)) % frames.length) + frames.length) % frames.length;
-        if (imgReady(frames[fi])) spr = frames[fi];
-      }
-      const size = e.size || (e.boss ? 84 : 46);
-      const bob = Math.sin(now * 2.1 + e.bobOffset) * 1.1;
+  function drawTower(t, now) {
+    const upAge = t.upgradeStart != null ? now - t.upgradeStart : 999;
+    const upgrading = upAge >= 0 && upAge < 1.35;
+    let showLevel = t.level;
+    if (upgrading && upAge < 0.32) showLevel = t.upgradeFrom || t.level;
+    const spr = towerImage(t.base.key, showLevel);
+    // Keep each footprint inside the stone rim, including the wider cannons.
+    const height = towerHeight(t, showLevel);
+    light.cast(ctx, spr, t.x, t.y, height);
+    light.contact(ctx, t.x + 1, t.y, 32, 15);
 
+    if (selectedTower === t) {
       ctx.save();
-      // Shadow.
-      ctx.fillStyle = 'rgba(0,0,0,.28)';
-      ctx.beginPath(); ctx.ellipse(e.x, e.y + size * 0.42, size * 0.28, size * 0.1, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = upgrading ? 'rgba(255,240,180,1)' : 'rgba(255,248,210,.95)';
+      ctx.lineWidth = upgrading ? 3 : 2.5;
+      ctx.shadowColor = 'rgba(255,209,102,.65)'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y, 36, 19, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
 
-      if (enraged) {
-        const aura = ctx.createRadialGradient(e.x, e.y, 6, e.x, e.y, 58);
-        aura.addColorStop(0, 'rgba(255,90,72,.38)'); aura.addColorStop(1, 'rgba(255,90,72,0)');
-        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(e.x, e.y, 58, 0, TAU); ctx.fill();
-      }
-      if (slowed) {
-        ctx.fillStyle = 'rgba(123,216,255,.16)';
-        ctx.beginPath(); ctx.ellipse(e.x, e.y - size * 0.08, size * 0.36, size * 0.4, 0, 0, TAU); ctx.fill();
-      }
+    if ((currentEvent && currentEvent.id === 'manaSurge' && waveActive) || rallyTime > 0) {
+      ctx.save();
+      ctx.strokeStyle = rallyTime > 0 ? 'rgba(255,209,102,.45)' : 'rgba(167,139,250,.5)';
+      ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 8, 37 + Math.sin(now * 5 + t.x) * 2, 26, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
 
-      if (imgReady(spr)) {
-        if (e.hitFlash > 0) { ctx.filter = 'brightness(1.9) saturate(1.2)'; }
-        ctx.drawImage(spr, e.x - size / 2, e.y - size / 2 + bob, size, size);
-        ctx.filter = 'none';
-      } else {
-        ctx.translate(e.x, e.y + bob);
-        ctx.fillStyle = e.boss ? '#ff6b6b' : (slowed ? '#7cc7ff' : '#c9ff7a');
-        ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#0b1222';
-        ctx.beginPath(); ctx.arc(-4, -2, 1.8, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(4, -2, 1.8, 0, TAU); ctx.fill();
-      }
+    if (upgrading) drawUpgradeAura(t, upAge, now);
 
-      if (slowed) {
-        ctx.strokeStyle = 'rgba(160,228,255,.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(e.x, e.y + size * 0.42, size * 0.3, size * 0.1, 0, 0, TAU); ctx.stroke();
-      }
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    if (upgrading) {
+      ctx.shadowColor = 'rgba(255,225,145,.95)';
+      ctx.shadowBlur = 20 * clamp((1.3 - upAge) / 0.8, 0, 1);
+    }
+    if (spr) {
+      ctx.drawImage(light.tint(spr), -height / 2, -height * .86, height, height);
+    } else {
+      ctx.translate(0, -30);
+      ctx.shadowColor = t.base.color; ctx.shadowBlur = 16;
+      ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = t.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.stroke();
+      ctx.fillStyle = t.base.color; ctx.font = '800 20px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.base.icon, 0, 1);
+    }
+    ctx.restore();
 
-      // HP bar.
-      const barW = e.boss ? 58 : 30;
-      const barH = e.boss ? 7 : 5;
-      const barY = e.y - (e.barLift || (e.boss ? 47 : 31));
-      ctx.fillStyle = 'rgba(5,10,17,.78)';
-      roundRect(e.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2, 3); ctx.fill();
-      const hpRatio = clamp(e.hp / e.maxHp, 0, 1);
-      const barColor = e.boss ? '#ff7b6e' : (hpRatio > 0.35 ? '#c9ff7a' : '#ff6b6b');
-      ctx.fillStyle = barColor;
-      ctx.fillRect(e.x - barW / 2, barY, barW * hpRatio, barH);
-      if (e.armor) {
-        ctx.fillStyle = '#ffd166';
-        ctx.beginPath();
-        ctx.moveTo(e.x - barW / 2 - 6, barY - 2);
-        ctx.lineTo(e.x - barW / 2 - 2, barY - 3.5);
-        ctx.lineTo(e.x - barW / 2 + 2, barY - 2);
-        ctx.lineTo(e.x - barW / 2, barY + 3);
-        ctx.closePath(); ctx.fill();
+    if (t.lastFire != null) {
+      const cannon = t.base.key === 'cannon';
+      combat.launch(t.x, launchHeight(t), now - t.lastFire, cannon ? '#ffaf49' : t.base.color,
+        cannon ? 32 : t.base.key === 'archer' ? 11 : 21);
+    }
+
+    // Level pips; the new pip pops during the upgrade.
+    for (let i = 0; i < t.level; i++) {
+      const isNewPip = upgrading && i === t.level - 1;
+      const pop = isNewPip && upAge >= 0.32 && upAge < 0.9
+        ? 1 + 1.6 * Math.max(0, 1 - Math.abs((upAge - 0.55) / 0.28))
+        : 1;
+      ctx.save();
+      ctx.fillStyle = isNewPip && upAge >= 0.32 ? '#fff9dc' : '#ffe9a3';
+      ctx.shadowColor = 'rgba(255,209,102,.9)'; ctx.shadowBlur = isNewPip ? 8 : 1;
+      ctx.beginPath(); ctx.arc(t.x - (t.level - 1) * 4 + i * 8, t.y + 16, 2.6 * pop, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
+    // 8-frame upgrade burst.
+    if (upAge >= 0 && upAge < 1.05) {
+      const idx = Math.min(7, Math.floor(upAge / 0.08));
+      const fx = IMG[`fx-${idx + 1}`];
+      if (imgReady(fx)) {
+        ctx.save();
+        ctx.globalAlpha = clamp(1 - Math.max(0, upAge - 0.72) / 0.32, 0, 1);
+        const fxSize = 220;
+        ctx.drawImage(fx, t.x - fxSize / 2, t.y - 68, fxSize, fxSize);
+        ctx.restore();
       }
-      if (e.boss) {
-        ctx.fillStyle = '#ffe0c2';
-        ctx.font = '800 10px ui-sans-serif, system-ui';
-        ctx.textAlign = 'center';
-        ctx.fillText(e.enraged ? 'OGRE WARLORD · ENRAGED' : 'OGRE WARLORD', e.x, barY - 7);
+    }
+
+    // Floating LEVEL label, kept on-screen for towers at the very top.
+    if (upgrading) {
+      const label = t.level === 3 ? 'MAX LEVEL' : `LEVEL ${t.level}`;
+      const rise = Math.min(26, Math.max(0, upAge - 0.32) * 46);
+      const labelY = t.y > 130 ? t.y - 88 - rise : t.y + 74 + rise;
+      ctx.save();
+      ctx.globalAlpha = clamp((1.35 - upAge) / 0.32, 0, 1);
+      ctx.font = '900 18px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = 'rgba(18,11,4,.92)';
+      ctx.strokeText(label, t.x, labelY);
+      const textGrad = ctx.createLinearGradient(0, labelY - 18, 0, labelY + 4);
+      textGrad.addColorStop(0, '#fffce6');
+      textGrad.addColorStop(0.55, '#ffe08a');
+      textGrad.addColorStop(1, '#ff9c3a');
+      ctx.fillStyle = textGrad;
+      ctx.fillText(label, t.x, labelY);
+      ctx.font = '800 9px ui-sans-serif, system-ui, sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeText('UPGRADE COMPLETE', t.x, labelY + 18);
+      ctx.fillStyle = 'rgba(255,244,204,.92)';
+      ctx.fillText('UPGRADE COMPLETE', t.x, labelY + 18);
+      ctx.restore();
+    }
+
+    if (upgrading && upAge > 1.3) t.upgradeStart = null;
+  }
+
+  function drawEnemy(e, now) {
+    const slowed = e.slowUntil > now;
+    const enraged = e.boss && e.enraged;
+    const frames = ENEMY_FRAMES[e.kind];
+    let spr = enemySprite(e.kind);
+    if (frames && frames.length) {
+      const fi = ((Math.floor((e.walkTime || 0) * (e.walkFps || 8)) % frames.length) + frames.length) % frames.length;
+      if (imgReady(frames[fi])) spr = frames[fi];
+    }
+    const size = e.size || (e.boss ? 84 : 46);
+    const feet = e.y + size * .42;
+    ctx.save();
+    light.cast(ctx, spr, e.x, feet, size);
+    light.contact(ctx, e.x, feet, size * .4, size * .12);
+
+    if (enraged) {
+      const aura = ctx.createRadialGradient(e.x, e.y, 6, e.x, e.y, 58);
+      aura.addColorStop(0, 'rgba(255,90,72,.38)'); aura.addColorStop(1, 'rgba(255,90,72,0)');
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(e.x, e.y, 58, 0, TAU); ctx.fill();
+    }
+    if (slowed) {
+      ctx.fillStyle = 'rgba(123,216,255,.16)';
+      ctx.beginPath(); ctx.ellipse(e.x, e.y - size * 0.08, size * 0.36, size * 0.4, 0, 0, TAU); ctx.fill();
+    }
+
+    if (imgReady(spr)) {
+      e.pose = { sprite: spr, feet, size };
+      if (e.hitFlash > 0 && !combat.reduced.matches) ctx.filter = 'brightness(1.45) saturate(1.1)';
+      ctx.drawImage(spr, e.x - size / 2, feet - size * .93, size, size);
+      ctx.filter = 'none';
+    } else {
+      ctx.translate(e.x, e.y);
+      ctx.fillStyle = e.boss ? '#ff6b6b' : (slowed ? '#7cc7ff' : '#c9ff7a');
+      ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#0b1222';
+      ctx.beginPath(); ctx.arc(-4, -2, 1.8, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(4, -2, 1.8, 0, TAU); ctx.fill();
+    }
+
+    if (slowed) {
+      const power = Math.min(1, (e.slowUntil-now)*4);
+      ctx.save();
+      ctx.globalAlpha = power;
+      combat.glow(e.x, feet-4, size*.42, '#58cfff', .45);
+      for (let i=-2; i<=2; i++) {
+        const x = e.x + i*size*.13;
+        const y = feet + (2-Math.abs(i))*1.6;
+        const h = size * (i%2 ? .27 : .17);
+        ctx.fillStyle = '#7dd6f4ce';
+        ctx.beginPath(); ctx.moveTo(x-4,y); ctx.lineTo(x+i*2,y-h); ctx.lineTo(x+4,y); ctx.fill();
+        ctx.strokeStyle = '#e0faff'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(x-4,y); ctx.lineTo(x+i*2,y-h); ctx.stroke();
       }
       ctx.restore();
     }
+    if (e.burnUntil > now) {
+      combat.glow(e.x, feet-9, size*.5, '#ff6718', .38);
+      if (!combat.reduced.matches) for (let i=0;i<4;i++) {
+        const phase = (now*2.5+i*.23+e.bobOffset)%1;
+        ctx.fillStyle = i%2 ? '#ffac33' : '#ffe49a';
+        ctx.fillRect(e.x+Math.sin(i*4+phase)*size*.24,feet-4-phase*size*.7,2,4);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawHealth(e) {
+    if (!e.boss && e.hp === e.maxHp) return;
+    ctx.save();
+    // HP bar.
+    const barW = e.boss ? 58 : 30;
+    const barH = e.boss ? 7 : 5;
+    const barY = e.y - (e.barLift || (e.boss ? 47 : 31));
+    ctx.fillStyle = 'rgba(5,10,17,.78)';
+    roundRect(e.x - barW / 2 - 1, barY - 1, barW + 2, barH + 2, 3); ctx.fill();
+    const hpRatio = clamp(e.hp / e.maxHp, 0, 1);
+    const barColor = e.boss ? '#ff7b6e' : (hpRatio > 0.35 ? '#c9ff7a' : '#ff6b6b');
+    ctx.fillStyle = barColor;
+    ctx.fillRect(e.x - barW / 2, barY, barW * hpRatio, barH);
+    if (e.armor) {
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(e.x - barW / 2 - 6, barY - 2);
+      ctx.lineTo(e.x - barW / 2 - 2, barY - 3.5);
+      ctx.lineTo(e.x - barW / 2 + 2, barY - 2);
+      ctx.lineTo(e.x - barW / 2, barY + 3);
+      ctx.closePath(); ctx.fill();
+    }
+    if (e.boss) {
+      ctx.fillStyle = '#ffe0c2';
+      ctx.font = '800 10px ui-sans-serif, system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(e.enraged ? 'OGRE WARLORD · ENRAGED' : 'OGRE WARLORD', e.x, barY - 7);
+    }
+    ctx.restore();
   }
 
   function drawProjectiles() {
     for (const p of projectiles) {
       if (p.offset > 0) continue;
-      const angle = Math.atan2(p.target ? p.target.y - 10 - p.y : 0, p.target ? p.target.x - p.x : 1);
+      const angle = Math.atan2(p.target ? aimY(p.target) - p.y : 0, p.target ? p.target.x - p.x : 1);
       ctx.save();
+      combat.trail(p.x, p.y, angle, Math.min(p.travel || 0, 34), p.color);
       ctx.translate(p.x, p.y);
       ctx.rotate(angle);
       if (p.type === 'archer') {
@@ -1633,22 +1660,36 @@
       ctx.restore();
     }
 
-    // Flame cones.
+    // The damage cone stays in simulation space. Render separate tapered jets.
     for (const c of cones) {
-      const a = clamp(c.life / c.max, 0, 1);
+      const age = 1 - clamp(c.life / c.max, 0, 1);
+      const fade = (1 - age) ** 1.4;
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = a * 0.9;
-      const grad = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.range);
-      grad.addColorStop(0, 'rgba(255,240,170,.95)');
-      grad.addColorStop(0.32, 'rgba(255,155,60,.75)');
-      grad.addColorStop(0.75, 'rgba(255,88,30,.34)');
-      grad.addColorStop(1, 'rgba(255,60,20,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(c.x, c.y);
-      ctx.arc(c.x, c.y, c.range, c.angle - c.spread / 2, c.angle + c.spread / 2);
-      ctx.closePath(); ctx.fill();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle);
+      const count = combat.reduced.matches ? 3 : 9;
+      for (let i = 0; i < count; i++) {
+        const side = (i / (count - 1) - .5) * 2;
+        const phase = age * 10 + i * 2.4;
+        const length = c.range * (.9 + .09*Math.cos(phase) - .09*Math.abs(side));
+        const tip = length * Math.tan(c.spread * side * .47);
+        const bend = tip * .56 + 6*Math.sin(phase);
+        const width = (4 + 3*Math.cos(phase*.7)) * (1 + age);
+        const jet = ctx.createLinearGradient(0,0,length,0);
+        jet.addColorStop(0,'#fff7c5');
+        jet.addColorStop(.28,'#ffbb39');
+        jet.addColorStop(.66,'#ff5723c0');
+        jet.addColorStop(1,'#ca2e0b00');
+        ctx.fillStyle = jet;
+        ctx.globalAlpha = fade * .78;
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.bezierCurveTo(length*.25, tip*.16-width, length*.6, bend-width*2, length, tip);
+        ctx.bezierCurveTo(length*.6, bend+width*2, length*.28, tip*.2+width, 0, 0);
+        ctx.fill();
+        ctx.globalAlpha = fade;
+        combat.glow(length*.54, bend, 12+width, '#ff7821', .21);
+      }
       ctx.restore();
     }
 
@@ -1662,6 +1703,10 @@
       ctx.strokeStyle = b.color; ctx.lineWidth = b.width;
       ctx.beginPath();
       b.points.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
     }
@@ -1719,19 +1764,29 @@
 
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
-    drawMap(now);
-
     ctx.save();
-    if (shake > 0) {
+    if (!combat.reduced.matches && shake > 0 && gameState === 'playing') {
       const sx = (Math.random() - 0.5) * shake;
       const sy = (Math.random() - 0.5) * shake;
-      ctx.translate(sx, sy);
+      ctx.translate(sx - shake, sy - shake);
+      ctx.scale(1 + 2 * shake / W, 1 + 2 * shake / H);
     }
 
+    drawMap(now);
     drawBuildSpots(now);
     drawRangePreview();
-    drawTowers(now);
-    drawEnemies(now);
+    combat.drawFallen(now);
+    // Occlusion follows ground contact, not spawn order. Keep health bars above roofs.
+    const units = towers.map(t => ({ foot: t.y, tower: t }));
+    for (const e of enemies) {
+      if (!e.dead) units.push({ foot: e.y + e.size * .42, enemy: e });
+    }
+    units.sort((a, b) => a.foot - b.foot);
+    for (const unit of units) {
+      if (unit.tower) drawTower(unit.tower, now);
+      else drawEnemy(unit.enemy, now);
+    }
+    for (const e of enemies) if (!e.dead) drawHealth(e);
     drawProjectiles();
     drawEffectsAndParticles(now);
     ctx.restore();
@@ -1796,7 +1851,7 @@
       updateHud();
       return;
     }
-    const hitTower = towers.find(t => Math.hypot(t.x - x, t.y - y) <= 30);
+    const hitTower = towers.find(t => Math.abs(t.x - x) <= 36 && y >= t.y - 78 && y <= t.y + 26);
     if (hitTower) {
       selectedTower = hitTower;
       selectedType = null;
@@ -1811,7 +1866,7 @@
     if (gameState !== 'playing') return;
     const { x, y } = pointerToCanvas(ev);
     hoverSpot = findSpotAt(x, y);
-    hoverTower = towers.find(t => Math.hypot(t.x - x, t.y - y) <= 30) || null;
+    hoverTower = towers.find(t => Math.abs(t.x - x) <= 36 && y >= t.y - 78 && y <= t.y + 26) || null;
   });
 
   canvas.addEventListener('pointerleave', () => { hoverSpot = null; hoverTower = null; });

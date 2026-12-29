@@ -57,12 +57,13 @@
     .stage .overlay h1 { font-size: 22px; }
     .stage .overlay p { font-size: 12px; line-height: 1.35; max-width: 64ch; }
     .stage .overlay .eyebrow { display: none; }
+    #preview { max-width: 28vw; font-size: 10px !important; }
     .toolbar .hint { padding: 0; font-size: 10px; }
   }
 </style>
 <meta content="noindex, nofollow" name="robots"/>
 <link href="https://tappzo.com/play/castle-defense/" rel="canonical"/>
-<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&t==="friendly"||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
+<script type="module" data-tappzo-pvuv>function safeForPvuv(i){const{searchParams:e,hash:n}=new URL(i);return n&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(n)?!1:[...e].every(([r,t])=>/^utm_(source|medium|campaign|content|term|id)$/.test(r)||r==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|pin-crib|pin-mines)$/.test(t)||r==="mode"&&/^(daily|friendly|no-guess)$/.test(t)||r==="entry"&&(t==="friendly"||t==="player")||r==="daily"&&t==="today"||r==="game"&&/^(2048-snake|wickbound|gomoku|sky-jump|hearts|cribbage)$/.test(t))}function startPvuv(i){if(window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!safeForPvuv(location.href)||document.referrer&&!safeForPvuv(document.referrer))return;const e=document.createElement("script");e.src="https://www.pvuv.ai/f.js",e.defer=!0,e.referrerPolicy="origin",Object.assign(e.dataset,{site:i,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),document.head.append(e)}startPvuv("NzF4GjB9");</script></head>
 <body>
 <div class="game-shell">
   <header class="topbar">
@@ -71,6 +72,7 @@
       <span class="pill">❤️ Hearts <b id="hearts">14</b></span>
       <span class="pill">🌊 Wave <b id="wave">0/5</b></span>
     </div>
+    <span id="preview" style="color:#ffdc89;font-size:12px;font-weight:700"></span>
     <button class="btn" id="startWave" type="button">Start wave 1</button>
   </header>
 
@@ -85,12 +87,14 @@
   </div>
 
   <footer class="toolbar">
-    <button class="tower-btn selected" type="button" data-type="archer">🏹 Archer <small>$40</small></button>
-    <button class="tower-btn" type="button" data-type="mage">🔮 Mage <small>$65</small></button>
+    <button class="tower-btn selected" type="button" data-type="archer"><img src="assets/towers/tower-archer-l1.png" width="28" height="28" alt="">Archer <small>$40</small></button>
+    <button class="tower-btn" type="button" data-type="mage"><img src="assets/towers/tower-mage-l1.png" width="28" height="28" alt="">Mage <small>$65</small></button>
     <button class="btn btn-ghost" id="upgradeBtn" type="button" disabled>Upgrade</button>
     <span class="hint" id="hint">Pick a defender, then click a lane slot.</span>
   </footer>
 </div>
+<script src="../_shared/ground.js"></script>
+<script src="../_shared/combat.js"></script>
 <script src="../_shared/defense-pause.js"></script>
 <script>
 (() => {
@@ -118,6 +122,10 @@
   loadAsset("proj-orb", "assets/projectiles/orb.png");
   for (let i = 1; i <= 8; i++) loadAsset(`fx-${i}`, `assets/fx/upgrade-${String(i).padStart(2, "0")}.png`);
 
+  const combat = combatArt(ctx);
+  const light = battlefieldLighting(true);
+  loadAsset('road', 'assets/stone-road.webp');
+  loadAsset('pad', '../tower-defense/assets/pad-rune.png');
   const LANES = [170, 282, 394];
   const SLOT_X = [300, 520, 740];
   const CASTLE_X = 128;
@@ -133,7 +141,7 @@
   let defenders = [], enemies = [], projectiles = [], effects = [];
   let nowSec = 0;
 
-  function slots() { const out = []; LANES.forEach((y, lane) => SLOT_X.forEach(x => out.push({ x, y, lane }))); return out; }
+  function slots() { const out = []; LANES.forEach((y, lane) => SLOT_X.forEach(x => out.push({ x, y: y - 18, lane }))); return out; }
   const SLOTS = slots();
 
   const pauseButton = setupDefensePause(canvas, () => gameState === 'playing', paused => {
@@ -147,6 +155,7 @@
     pauseButton.hidden = gameState !== 'playing';
     goldEl.textContent = String(gold);
     heartsEl.textContent = String(hearts);
+    document.getElementById('preview').textContent = gameState === 'playing' && !waveActive && wave < TOTAL_WAVES ? previewWave() : '';
     waveEl.textContent = `${wave}/${TOTAL_WAVES}`;
     if (gameState !== 'playing') startWaveBtn.disabled = true;
     else if (waveActive) { startWaveBtn.disabled = true; startWaveBtn.textContent = 'Wave in progress'; }
@@ -165,6 +174,7 @@
   function setHint(t) { hintEl.textContent = t; }
 
   function reset() {
+    combat.reset();
     gold = 210; hearts = 14; wave = 0; waveActive = false; spawnLeft = 0; spawnTimer = 0; spawnInterval = 0.66;
     gameState = 'playing'; selectedType = 'archer'; selectedDefender = null;
     defenders = []; enemies = []; projectiles = []; effects = [];
@@ -172,7 +182,9 @@
     updateHud(); draw();
   }
   function start() {
-    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } })); startBtn.blur(); reset(); overlay.classList.add('hidden'); }
+    document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: 'start' } }));
+    startBtn.blur(); reset(); overlay.classList.add('hidden');
+  }
   function end(won) {
     document.dispatchEvent(new CustomEvent('tappzo:round', { detail: { action: won ? 'win' : 'over' } }));
     gameState = won ? 'won' : 'lost'; waveActive = false;
@@ -211,30 +223,53 @@
     setHint(`${selectedDefender.base.name} upgraded to level ${selectedDefender.level}.`);
     updateHud();
   }
+  // Reuse the six poses per species. Load only the next wave's art.
+  function prepareWalk(kind) {
+    for (let i = 0; i < 6; i++) {
+      const key = kind + i;
+      if (!IMG[key]) loadAsset(key, '../tower-defense/assets/enemies/' + kind + '/walk-' + i + '.png');
+    }
+  }
+  prepareWalk('goblin');
   function spawnEnemy(lane) {
     const boss = wave === TOTAL_WAVES && spawnLeft === 1;
     let hp = 30 + wave * 16, speed = 34 + wave * 3, reward = 7 + wave;
     if (boss) { hp *= 3; speed *= 0.72; reward *= 5; }
     const kind = boss ? 'ogre' : (wave >= 4 ? 'orc' : (wave >= 2 ? 'wolf' : 'goblin'));
-    enemies.push({ x: 1010, y: LANES[lane], lane, hp, maxHp: hp, speed, reward, boss, kind, radius: boss ? 18 : 12, slowUntil: 0, dead: false });
+    enemies.push({ x: 1010, y: LANES[lane] + (kind === 'wolf' ? 22 : boss ? 3 : 17), lane, hp, maxHp: hp, speed, reward, boss, kind, radius: boss ? 18 : 12, slowUntil: 0, dead: false });
+  }
+  // Deal one attacker to each lane in a random order before repeating.
+  let lanesLeft = [];
+  function nextLane() {
+    if (!lanesLeft.length) lanesLeft = LANES.map((_, i) => i);
+    return lanesLeft.splice(Math.floor(Math.random() * lanesLeft.length), 1)[0];
+  }
+  function previewWave() {
+    const kind = ['Goblins', 'Wolves', 'Wolves', 'Orcs', 'Orcs + Ogre'][wave];
+    return 'Next: ' + kind + ' · ' + (6 + wave * 2) + ' attackers';
   }
   function startWave() {
     if (gameState !== 'playing' || waveActive || wave >= TOTAL_WAVES) return;
+    if (wave === 0) prepareWalk('wolf');
+    if (wave === 2) prepareWalk('orc');
+    if (wave === 3) prepareWalk('ogre');
+    lanesLeft = [];
     wave++; waveActive = true; spawnLeft = 4 + wave * 2; spawnTimer = 0; spawnInterval = Math.max(0.4, 0.72 - wave * 0.045);
     setHint(`Wave ${wave} incoming — ${spawnLeft} attackers across three lanes.`);
     updateHud(); draw();
   }
   function damageEnemy(e, amount, now) {
     if (e.dead) return;
+    e.lastHit = now;
     e.hp -= amount;
-    if (e.hp <= 0) { e.dead = true; gold += e.reward; updateHud(); effects.push({ x: e.x, y: e.y - 14, text: `+${e.reward}`, life: 0.75, max: 0.75, color: '#ffd76a' }); }
+    if (e.hp <= 0) { combat.defeat(e, now); e.dead = true; gold += e.reward; updateHud(); effects.push({ x: e.x, y: e.y - 14, text: `+${e.reward}`, life: 0.75, max: 0.75, color: '#ffd76a' }); }
   }
 
   function update(dt, now) {
     if (gameState !== 'playing') return;
     if (waveActive && spawnLeft > 0) {
       spawnTimer -= dt;
-      if (spawnTimer <= 0) { spawnEnemy(Math.floor(Math.random() * 3)); spawnLeft--; spawnTimer = spawnInterval; }
+      if (spawnTimer <= 0) { spawnEnemy(nextLane()); spawnLeft--; spawnTimer = spawnInterval; }
     }
     for (const e of enemies) {
       if (e.dead) continue;
@@ -255,7 +290,9 @@
       }
       if (target) {
         d.cooldown = d.rate;
-        projectiles.push({ x: d.x, y: d.y, target, damage: d.damage, splash: d.splash, speed: d.base.projSpeed, color: d.base.color, lastX: target.x, lastY: target.y });
+        d.lastFire = now;
+        d.muzzle = d.y - (d.base.key === 'mage' ? 44 : 49);
+        projectiles.push({ x: d.x, y: d.muzzle, travel: 0, target, damage: d.damage, splash: d.splash, speed: d.base.projSpeed, color: d.base.color, lastX: target.x, lastY: target.y });
       }
     }
     for (const p of projectiles) {
@@ -270,8 +307,9 @@
           }
         } else if (!p.target.dead) damageEnemy(p.target, p.damage, now);
         p.hit = true;
-        effects.push({ x: p.lastX, y: p.lastY, text: '', life: 0.22, max: 0.22, color: p.color, ring: true });
-      } else { p.x += (dx / dist) * move; p.y += (dy / dist) * move; }
+        effects.push({ x: p.lastX, y: p.lastY, life: .22, max: .22,
+          color: p.splash ? '#cc9aff' : '#ffd88a', impact: true, radius: p.splash || 12 });
+      } else { p.travel += move; p.x += (dx / dist) * move; p.y += (dy / dist) * move; }
     }
     for (const fx of effects) fx.life -= dt;
     effects = effects.filter(fx => fx.life > 0);
@@ -317,133 +355,197 @@
 
   function imgReady(img) { return !!(img && img.complete && img.naturalWidth > 0); }
 
-  function draw() {
+  const terrain = document.createElement('canvas');
+  terrain.width = W; terrain.height = H;
+  let cached = false;
+  function drawTerrain(ctx) {
     if (backdrop.complete && backdrop.naturalWidth > 0) {
       ctx.drawImage(backdrop, 0, 0, W, H);
-      ctx.fillStyle = 'rgba(5,10,22,.42)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(5,10,22,.10)'; ctx.fillRect(0, 0, W, H);
     } else {
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#17142c'); bg.addColorStop(.6, '#101b2c'); bg.addColorStop(1, '#0a1220');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     }
-    // sky glow
-    const glow = ctx.createRadialGradient(800, 60, 10, 800, 60, 300);
-    glow.addColorStop(0, 'rgba(255,183,3,.14)'); glow.addColorStop(1, 'rgba(255,183,3,0)');
-    ctx.fillStyle = glow; ctx.fillRect(500, 0, 460, 380);
-    // stars
-    for (let i = 0; i < 50; i++) {
-      const x = (i * 197 + 31) % W, y = (i * 89 + 17) % 260;
-      ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(nowSec * 0.8 + i));
-      ctx.fillStyle = '#dfe8ff'; ctx.beginPath(); ctx.arc(x, y, 1.2, 0, 6.283); ctx.fill();
+    // Feather the moss verges into the grass once, never during the animation.
+    const strip = document.createElement('canvas');
+    strip.width = W - 100; strip.height = 110;
+    const road = strip.getContext('2d');
+    const fade = road.createLinearGradient(0, 0, 0, strip.height);
+    for (const [stop, alpha] of [[0,0],[.13,.45],[.23,1],[.77,1],[.9,.38],[1,0]]) {
+      fade.addColorStop(stop, 'rgba(0,0,0,' + alpha + ')');
     }
-    ctx.globalAlpha = 1;
-
-    // lanes
+    const end = road.createLinearGradient(0, 0, 56, 0);
+    end.addColorStop(0, 'transparent'); end.addColorStop(1, '#000');
     LANES.forEach((y, i) => {
-      const g = ctx.createLinearGradient(150, 0, W, 0);
-      g.addColorStop(0, 'rgba(255,183,3,.05)'); g.addColorStop(1, 'rgba(124,108,255,.07)');
-      ctx.fillStyle = g; roundRect(150, y - 34, 800, 68, 18); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(170, y - 34); ctx.lineTo(950, y - 34); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.moveTo(170, y + 34); ctx.lineTo(950, y + 34); ctx.stroke();
-      // lane label
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = '700 10px ui-sans-serif, system-ui'; ctx.textAlign = 'left'; ctx.fillText(`LANE ${i + 1}`, 160, y - 24);
+      road.save();
+      road.clearRect(0, 0, strip.width, strip.height);
+      if (imgReady(IMG.road)) {
+        if (i === 1) { road.translate(0, strip.height); road.scale(1, -1); }
+        road.drawImage(IMG.road, -i * 100, 0, 1080, strip.height);
+      } else {
+        road.fillStyle = '#485f74'; road.fillRect(0, 0, strip.width, strip.height);
+      }
+      road.restore();
+      road.save();
+      road.globalCompositeOperation = 'destination-in';
+      road.fillStyle = fade; road.fillRect(0, 0, strip.width, strip.height);
+      road.fillStyle = end; road.fillRect(0, 0, strip.width, strip.height);
+      road.restore();
+      const center = y + 31;
+      ctx.drawImage(strip, 100, center - 55);
+      // Lanterns flank the wall entrances. Their light falls on the road.
+      for (const dy of [-24, 24]) {
+        const x = 128 + i * 3, py = center + dy;
+        light.contact(ctx, x + 2, py + 5, 11, 6);
+        ctx.fillStyle = '#252b37';
+        ctx.fillRect(x - 5, py - 6, 10, 12);
+        ctx.fillStyle = '#536374';
+        ctx.fillRect(x - 5, py - 7, 10, 3);
+        const glow = ctx.createRadialGradient(x, py, 1, x, py, 45);
+        glow.addColorStop(0, '#ffb942bc'); glow.addColorStop(1, '#ff912600');
+        ctx.fillStyle = glow; ctx.fillRect(x - 45, py - 45, 90, 90);
+        ctx.fillStyle = '#392819'; ctx.fillRect(x - 4, py - 9, 8, 8);
+        ctx.fillStyle = '#1e2026'; ctx.fillRect(x - 5, py - 10, 10, 2);
+        ctx.fillStyle = '#ffd071'; ctx.fillRect(x - 3, py - 8, 6, 6);
+        ctx.fillStyle = '#fff3b5'; ctx.fillRect(x - 1, py - 8, 2, 6);
+      }
     });
+    if (imgReady(IMG.pad)) {
+      for (const s of SLOTS) {
+        light.contact(ctx, s.x + 4, s.y + 6, 54, 26);
+        ctx.save();
+        ctx.drawImage(light.tint(IMG.pad, true), s.x - 47, s.y - 26, 94, 52);
+        ctx.restore();
+      }
+    }
+  }
 
-    // The moonlit backdrop already contains the keep; keep the old vector castle only as fallback.
-    if (!(backdrop.complete && backdrop.naturalWidth > 0)) drawCastle();
-
+  function draw() {
+    if (!cached) {
+      drawTerrain(terrain.getContext('2d'));
+      cached = imgReady(backdrop) && IMG.pad.complete && IMG.road.complete;
+    }
+    ctx.drawImage(terrain, 0, 0);
+    if (!imgReady(backdrop)) drawCastle();
     // slots
     for (const s of SLOTS) {
       const occupied = defenders.some(d => d.slot === s);
       if (occupied) continue;
       ctx.save();
-      ctx.strokeStyle = selectedType ? 'rgba(201,255,122,.45)' : 'rgba(255,255,255,.16)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.arc(s.x, s.y - 4, 25, 0, 6.283); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(8,16,30,.66)'; ctx.beginPath(); ctx.arc(s.x, s.y - 4, 23, 0, 6.283); ctx.fill();
-      ctx.fillStyle = selectedType ? 'rgba(201,255,122,.65)' : 'rgba(255,255,255,.23)';
-      ctx.font = '700 17px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('+', s.x, s.y - 3);
+      if (!imgReady(IMG.pad)) light.contact(ctx, s.x, s.y, 44, 23);
+      ctx.shadowColor = '#061124'; ctx.shadowBlur = 5;
+      ctx.fillStyle = selectedType ? '#ffe1a1' : '#cedceaab';
+      ctx.fillRect(s.x - 9, s.y - 3, 18, 4); ctx.fillRect(s.x - 2, s.y - 10, 4, 18);
       ctx.restore();
     }
 
     if (selectedDefender) {
       ctx.save();
       ctx.strokeStyle = 'rgba(201,255,122,.5)'; ctx.fillStyle = 'rgba(201,255,122,.05)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
-      ctx.beginPath(); ctx.arc(selectedDefender.x, selectedDefender.y - 4, selectedDefender.range, 0, 6.283); ctx.fill(); ctx.stroke();
+      const {x, y, range} = selectedDefender;
+      const left = Math.max(CASTLE_X + 30, x - range);
+      roundRect(left, LANES[selectedDefender.lane] + 4, Math.min(W, x + range) - left, 54, 10);
+      ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
-    // defenders + upgrade animation
-    for (const d of defenders) {
-      const upAge = d.upgradeStart != null ? nowSec - d.upgradeStart : 999;
-      const showLevel = upAge >= 0 && upAge < 0.32 && d.upgradeFrom ? d.upgradeFrom : d.level;
-      const spr = IMG[`tower-${d.base.key}-l${showLevel}`];
-      ctx.save();
-      if (selectedDefender === d) {
-        ctx.strokeStyle = 'rgba(201,255,122,.9)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(d.x, d.y + 8, 30, 0, 6.283); ctx.stroke();
-      }
-      if (imgReady(spr)) {
-        const size = 112;
-        ctx.drawImage(spr, d.x - size / 2, d.y + 28 - size, size, size);
-      } else {
-        ctx.translate(d.x, d.y - 4);
-        ctx.shadowColor = d.base.color; ctx.shadowBlur = 16;
-        ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 6.283); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = d.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 20, 0, 6.283); ctx.stroke();
-        ctx.font = '800 19px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.base.icon, 0, 1);
-      }
-      for (let i = 0; i < d.level; i++) { ctx.fillStyle = '#ffe9a3'; ctx.beginPath(); ctx.arc(d.x - 8 + i * 8, d.y + 36, 2.6, 0, 6.283); ctx.fill(); }
-      if (upAge >= 0 && upAge < 1.0) {
-        const idx = Math.min(7, Math.floor(upAge / 0.08));
-        const fx = IMG[`fx-${idx + 1}`];
-        if (imgReady(fx)) {
-          ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, upAge - 0.72) / 0.28);
-          ctx.drawImage(fx, d.x - 98, d.y - 68, 196, 196); ctx.restore();
-        }
-        if (upAge > 0.92) d.upgradeStart = null;
-      }
-      ctx.restore();
+    combat.drawFallen(nowSec);
+    // Paint each lane from the rear edge forward so the next row can occlude it.
+    for (let lane = 0; lane < LANES.length; lane++) {
+      for (const d of defenders) if (d.lane === lane) drawDefender(d);
+      for (const e of enemies) if (!e.dead && e.lane === lane) drawAttacker(e);
     }
+    drawShots();
+  }
 
-    // enemies
-    for (const e of enemies) {
-      if (e.dead) continue;
-      const bob = Math.sin(nowSec * 5 + e.x * 0.02) * 2;
-      const spr = IMG[`enemy-${e.kind || 'goblin'}`];
-      const size = e.boss ? 70 : 44;
-      ctx.save();
-      if (imgReady(spr)) {
-        ctx.drawImage(spr, e.x - size / 2, e.y - size / 2 - 6 + bob, size, size);
-      } else {
-        ctx.translate(e.x, e.y - 4 + bob);
-        if (e.boss) { ctx.shadowColor = 'rgba(255,107,107,.85)'; ctx.shadowBlur = 18; }
-        ctx.fillStyle = e.boss ? '#ff6b6b' : '#c9ff7a';
-        ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, 6.283); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = e.boss ? '#ffb703' : '#0b1222';
-        ctx.beginPath(); ctx.moveTo(-e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(-e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(-e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#0b1222'; ctx.beginPath(); ctx.arc(-4, -1, 1.8, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(4, -1, 1.8, 0, 6.283); ctx.fill();
+  function drawDefender(d) {
+    const upAge = d.upgradeStart != null ? nowSec - d.upgradeStart : 999;
+    const showLevel = upAge >= 0 && upAge < 0.32 && d.upgradeFrom ? d.upgradeFrom : d.level;
+    const spr = IMG[`tower-${d.base.key}-l${showLevel}`];
+    ctx.save();
+    if (selectedDefender === d) {
+      ctx.strokeStyle = 'rgba(201,255,122,.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, 40, 19, 0, 0, 6.283); ctx.stroke();
+    }
+    if (imgReady(spr)) {
+      const size = 85 + 3 * (showLevel - 1);
+      light.cast(ctx, spr, d.x, d.y, size);
+      light.contact(ctx, d.x, d.y + 4, 32, 12);
+      ctx.drawImage(light.tint(spr), d.x - size / 2, d.y + 10 - size, size, size);
+    } else {
+      ctx.translate(d.x, d.y - 4);
+      ctx.shadowColor = d.base.color; ctx.shadowBlur = 16;
+      ctx.fillStyle = 'rgba(10,18,32,.96)'; ctx.beginPath(); ctx.arc(0, 0, 21, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = d.base.color; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 20, 0, 6.283); ctx.stroke();
+      ctx.font = '800 19px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(d.base.icon, 0, 1);
+    }
+    if (d.lastFire != null) combat.launch(d.x, d.muzzle, nowSec - d.lastFire, d.base.color, d.splash ? 25 : 12);
+    for (let i = 0; i < d.level; i++) { ctx.fillStyle = '#ffe9a3'; ctx.beginPath(); ctx.arc(d.x - (d.level - 1) * 5 + i * 10, d.y + 13, 2.7, 0, 6.283); ctx.fill(); }
+    if (upAge >= 0 && upAge < 1.0) {
+      const idx = Math.min(7, Math.floor(upAge / 0.08));
+      const fx = IMG[`fx-${idx + 1}`];
+      if (imgReady(fx)) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, upAge - 0.72) / 0.28);
+        ctx.drawImage(fx, d.x - 98, d.y - 68, 196, 196); ctx.restore();
       }
-      const w = e.boss ? 40 : 28;
-      const barY = e.y - (e.boss ? 44 : 30);
+      if (upAge > 0.92) d.upgradeStart = null;
+    }
+    ctx.restore();
+  }
+
+  function drawAttacker(e) {
+    const wolf = e.kind === 'wolf';
+    const size = e.boss ? 76 : wolf ? 62 : 49;
+    const feet = LANES[e.lane] + 35;
+    const frame = Math.floor((1010 - e.x) / (wolf ? 6 : 4)) % 6;
+    const walk = IMG[e.kind + frame];
+    const moving = imgReady(walk);
+    const spr = moving ? walk : IMG['enemy-' + e.kind];
+    ctx.save();
+    if (imgReady(spr)) {
+      light.cast(ctx, spr, e.x, feet, size, moving);
+      light.contact(ctx, e.x, feet, size * .4, size * .11);
+      ctx.save();
+      ctx.translate(e.x, feet);
+      if (moving) ctx.scale(-1, 1);
+      e.pose = { sprite: light.tint(spr), feet, size, mirror: moving };
+      if (!combat.reduced.matches && nowSec - e.lastHit < .085) ctx.filter = 'brightness(1.65)';
+      ctx.drawImage(light.tint(spr), -size / 2, -size * .935, size, size);
+      ctx.restore();
+    } else {
+      ctx.translate(e.x, e.y);
+      if (e.boss) { ctx.shadowColor = 'rgba(255,107,107,.85)'; ctx.shadowBlur = 18; }
+      ctx.fillStyle = e.boss ? '#ff6b6b' : '#c9ff7a';
+      ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = e.boss ? '#ffb703' : '#0b1222';
+      ctx.beginPath(); ctx.moveTo(-e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(-e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(-e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(e.radius * 0.6, -e.radius * 0.6); ctx.lineTo(e.radius * 0.9, -e.radius * 1.3); ctx.lineTo(e.radius * 0.25, -e.radius * 0.9); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0b1222'; ctx.beginPath(); ctx.arc(-4, -1, 1.8, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(4, -1, 1.8, 0, 6.283); ctx.fill();
+    }
+    const w = e.boss ? 40 : 28;
+    const barY = feet - size * (wolf && moving ? .44 : .92) - 7;
+    if (e.hp < e.maxHp || e.boss) {
       ctx.fillStyle = 'rgba(8,14,20,.72)'; ctx.fillRect(e.x - w / 2, barY, w, 5);
       ctx.fillStyle = e.hp / e.maxHp > 0.35 ? '#c9ff7a' : '#ff6b6b'; ctx.fillRect(e.x - w / 2, barY, w * Math.max(0, e.hp / e.maxHp), 5);
-      ctx.restore();
     }
+    ctx.restore();
+  }
 
-    // projectiles
+  function drawShots() {
     for (const p of projectiles) {
       const spr = IMG[p.splash ? 'proj-orb' : 'proj-arrow'];
       ctx.save();
+      const ang = Math.atan2(p.lastY - p.y, p.lastX - p.x);
+      combat.trail(p.x, p.y - 2, ang, Math.min(p.travel, p.splash ? 42 : 23), p.splash ? '#c495ff' : '#ffe3a5');
       if (imgReady(spr)) {
-        const size = p.splash ? 34 : 38;
+        const size = p.splash ? 25 : 32;
         if (p.splash) {
           ctx.drawImage(spr, p.x - size / 2, p.y - size / 2 - 2, size, size);
         } else {
-          const ang = Math.atan2((p.lastY || p.y) - p.y, (p.lastX || p.x) - p.x);
+
           ctx.translate(p.x, p.y - 2); ctx.rotate(ang);
           ctx.shadowColor = p.color; ctx.shadowBlur = 8;
           ctx.drawImage(spr, -size / 2, -size / 2, size, size);
@@ -458,7 +560,24 @@
     // effects
     for (const fx of effects) {
       const a = Math.max(0, fx.life / fx.max);
-      if (fx.ring) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = fx.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx.x, fx.y, 14 + (1 - a) * 16, 0, 6.283); ctx.stroke(); ctx.restore(); }
+      if (fx.impact) {
+        combat.glow(fx.x, fx.y, fx.radius, fx.color, a*.65);
+        if (combat.reduced.matches) continue;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let n=0; n<7; n++) {
+          const theta = n * 2.4;
+          const r = fx.radius * (1 - a*.8);
+          const dx = Math.cos(theta)*r, dy = Math.sin(theta)*r;
+          ctx.moveTo(fx.x+dx*.62,fx.y+dy*.62);
+          ctx.lineTo(fx.x+dx,fx.y+dy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
       else { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = fx.color; ctx.font = '800 13px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.fillText(fx.text, fx.x, fx.y - (1 - a) * 20); ctx.restore(); }
     }
 
@@ -469,6 +588,7 @@
 
   let last = performance.now();
   function loop(now) {
+
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (gameState === 'playing') { nowSec += dt; update(dt, nowSec); }
     draw();
@@ -480,7 +600,8 @@
     const rect = canvas.getBoundingClientRect();
     const x = (ev.clientX - rect.left) * (W / rect.width);
     const y = (ev.clientY - rect.top) * (H / rect.height);
-    const slot = SLOTS.find(s => Math.hypot(s.x - x, (s.y - 4) - y) <= 32);
+    const tower = defenders.find(d => Math.abs(d.x - x) < 34 && y >= d.y - 76 && y <= d.y + 20);
+    const slot = tower?.slot ?? SLOTS.find(s => Math.hypot(s.x - x, s.y - y) <= 46);
     if (slot) {
       const existing = defenders.find(d => d.slot === slot);
       if (existing) { selectedDefender = existing; selectedType = null; setHint(`${existing.base.name} level ${existing.level} on lane ${slot.lane + 1}.`); }
@@ -488,7 +609,7 @@
       else setHint('Pick a defender from the bar, then click a slot.');
       updateHud(); return;
     }
-    const hit = defenders.find(d => Math.hypot(d.x - x, (d.y - 4) - y) <= 28);
+    const hit = defenders.find(d => Math.abs(d.x - x) < 40 && y >= d.y - 80 && y <= d.y + 28);
     if (hit) { selectedDefender = hit; selectedType = null; setHint(`${hit.base.name} level ${hit.level} on lane ${hit.lane + 1}.`); }
     else selectedDefender = null;
     updateHud();
@@ -506,6 +627,7 @@
 
   reset();
   gameState = 'ready';
+  pauseButton.hidden = true;
   overlay.classList.remove('hidden');
   updateHud();
   draw();
