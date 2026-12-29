@@ -2,10 +2,17 @@
 
 > A free browser games hub with classic card and board games, original platformer and tower defense games, puzzle games and original AI mini games. No download and no sign-up.
 
+## New quick games
+- [Quarterback Game](https://tappzo.com/games/quarterback-game/)
+- [Pimple Popping Game](https://tappzo.com/games/pimple-popping-game/)
+- [Daily Intuition Game](https://tappzo.com/games/daily-intuition-game/)
+- [Hard Rebus Puzzles](https://tappzo.com/games/rebus-puzzles/)
+- [Arrow Puzzle Game](https://tappzo.com/games/arrow-puzzle/)
+
 ## Main pages
-- [Quick Games](https://tappzo.com/categories/quick-games/): Imposter Game, Guess the Flag, Higher or Lower, Eyebrow Simulator and Word Chain
+- [Quick Games](https://tappzo.com/categories/quick-games/): Imposter Game, Guess the Flag, Higher or Lower, Eyebrow Simulator, Word Chain and the five games above
 - [Home](https://tappzo.com/): browser games hub
-- [Daily Games](https://tappzo.com/daily-games/) — daily challenges for Guess the Flag, Higher or Lower, Word Chain, Gomoku, 2048 Snake, Wickbound and Block Puzzle Torture
+- [Daily Games](https://tappzo.com/daily-games/) — daily challenges for Quarterback Game, Daily Intuition Game, Hard Rebus Puzzles, Arrow Puzzle Game, Guess the Flag, Higher or Lower, Word Chain, Gomoku, 2048 Snake, Wickbound and Block Puzzle Torture
 - [Share a game](https://tappzo.com/tools/game-embed/) — copy a direct game link for friends, newsletters and websites
 - [Gomoku Online](https://tappzo.com/games/gomoku/) — freestyle five in a row on a 15×15 board, four computer levels, same-screen two-player games and daily puzzles
 - [Wickbound](https://tappzo.com/games/wickbound/): original solo roguelike card game with a nine-room adventure and daily challenge
