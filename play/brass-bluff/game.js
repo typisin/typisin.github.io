@@ -37,8 +37,11 @@ const t=(zh,en)=>lang==='zh'?zh:en;
 const paces=['manual','normal','fast'],savedPace=read('pace');
 let pace=paces.includes(savedPace)?savedPace:'normal';
 let copy=script(t);
-const mix={voice:86,music:32,effects:read('effects')===true?32:0};
+const defaults={voice:86,music:32,shots:65,effects:read('effects')===true?32:0};
+const mix={...defaults};
 const savedMix=read('mix');
+// Older saves had no gun volume. Preserve an explicit Mute all across upgrades.
+if(savedMix?.shots==null&&['voice','music','effects'].every(k=>savedMix?.[k]===0))mix.shots=0;
 for(const k of Object.keys(mix))if(Number.isFinite(savedMix?.[k]))mix[k]=Math.max(0,Math.min(100,savedMix[k]));
 const muted=()=>!Object.values(mix).some(Boolean);
 configure(mix,lang);
@@ -278,6 +281,7 @@ function commit(a){
   };
   const aim={self,live,dodge,measure,strike};
   setScene('fire',duration,aim);
+  const start=currentShot.start;
   fx('card');render();
   if(self&&!motion.matches){
     stage.dataset.whisper=dodge?t('就是现在。','Now.') : $('voice').querySelector('span').textContent;
@@ -293,7 +297,7 @@ function commit(a){
       {filter:'brightness(1.18)',offset:.67},{filter:'brightness(1)'}],{duration});
   }
   shotCue=setTimeout(()=>{
-    fx(live?'out':'safe');
+    fx(live?'shot':'click');
     if(motion.matches)return;
     const flash=$('flash');
     flash.textContent=self&&!live?t('咔哒','CLICK'):'';
@@ -309,7 +313,7 @@ function commit(a){
       flash.className=dodge?'miss':live?'bang':'click';
       flash.animate([{opacity:live ? .29 : .06},{opacity:0}],{duration:Math.min(320,duration*.32)});
     }
-  },duration*strike);
+  },Math.max(0,start+duration*strike-performance.now()));
   animation=setTimeout(()=>{
     setScene('rest');apply(a);
     if(self&&live&&!dodge&&!motion.matches){
@@ -317,7 +321,7 @@ function commit(a){
       // returning to the table during the switch to spectating.
       $('flash').animate([{opacity:1},{opacity:0}],{duration:330,easing:'ease-out'});
     }
-  },duration);
+  },Math.max(0,start+duration-performance.now()));
 }
 function apply(a){
   const deals=g.deals.length;
@@ -717,7 +721,7 @@ function saveVolume(){
   dialog.querySelector('[data-do=silence]').textContent=muted()?t('恢复声音','Unmute'):t('全部静音','Mute all');
 }
 function audioPanel(){
-  const channels={voice:t('角色配音','Voices'),music:t('酒馆配乐','Music'),effects:t('桌面音效','Effects')};
+  const channels={voice:t('角色配音','Voices'),music:t('酒馆配乐','Music'),shots:t('枪声','Gunshots'),effects:t('桌面音效','Effects')};
   const sliders=Object.entries(channels).map(([k,title])=>'<label><span>'+title+'</span>'+
     '<input type="range" min="0" max="100" step="1" data-channel="'+k+'" value="'+mix[k]+'"><output>'+mix[k]+'%</output></label>').join('');
   const samples=[1,2,3].map(i=>btn('sample','<i class="a'+i+'"></i><span>▶ '+copy.names[i]+'</span>','audition',i)).join('');
@@ -731,7 +735,10 @@ dialog.addEventListener('input',e=>{
   if(!Object.hasOwn(mix,key))return;
   mix[key]=e.target.valueAsNumber;saveVolume();
 });
-dialog.addEventListener('change',e=>{if(e.target.dataset.channel==='effects')fx('card')});
+dialog.addEventListener('change',e=>{
+  if(e.target.dataset.channel==='effects')fx('card');
+  if(e.target.dataset.channel==='shots')fx('click');
+});
 let priorMix;
 async function sample(id){
   const caption=$('sample-caption');
@@ -779,8 +786,8 @@ document.addEventListener('click',e=>{
     case 'audio':audioPanel();break;
     case 'sample':sample(Number(value));break;
     case 'silence':
-      if(muted())Object.assign(mix,priorMix||{voice:86,music:32,effects:0});
-      else{priorMix={...mix};Object.assign(mix,{voice:0,music:0,effects:0})}
+      if(muted())Object.assign(mix,priorMix||defaults);
+      else{priorMix={...mix};for(const key of Object.keys(mix))mix[key]=0}
       saveVolume();break;
     case 'pace':
       if(paces.includes(value)){

@@ -1,7 +1,7 @@
 import {clips} from './audio/clips.js';
 
 const actors=['','owl','bison','fox'];
-const cache=new Map(), buses={};
+const cache=new Map(), buses={}, strikes={};
 let context,levels,language,music,speech,hush,heartbeat,request=0;
 const ready=()=>context?.state==='running'&&!document.hidden;
 const ramp=(node,value,time=.03)=>{
@@ -13,6 +13,7 @@ function volume(){
   if(!context)return;
   ramp(buses.music,levels.music/100*(speech ? .34 : 1),speech||!levels.music ? .035 : .19);
   ramp(buses.voice,levels.voice/100);
+  ramp(buses.shots,levels.shots/100);
   ramp(buses.effects,levels.effects/100);
 }
 function load(name){
@@ -37,6 +38,11 @@ async function startMusic(){
 }
 function prepare(){
   if(!context||document.hidden)return;
+  // Load both outcomes together, before the first turn. Never wait for a
+  // network request at the hammer strike or reveal the result by fetching it.
+  if(levels.shots)for(const key of ['shot','click']){
+    if(!cache.has(key))load(key).then(buffer=>{strikes[key]=buffer});
+  }
   if(levels.music&&!music)startMusic();
   if(levels.voice)for(const actor of actors.slice(1))load(actor+'-'+language);
 }
@@ -52,7 +58,7 @@ export function enable(){
     if(!context){
       context=new AudioContext();
       hush=context.createGain();
-      for(const key of ['music','voice','effects']){
+      for(const key of ['music','voice','shots','effects']){
         const bus=buses[key]=context.createGain();
         bus.gain.value=levels[key]/100;bus.connect(context.destination);
       }
@@ -186,16 +192,28 @@ export function tension(duration=0,strike=.8){
   src.start(now);
 }
 
-// Table foley is opt-in and has its own volume bus.
+// A shot can sound even when cards, chips and heartbeats are disabled.
 export function sound(type) {
-  if(!ready()||!levels.effects)return;
+  const strike=type==='shot'||type==='click';
+  const channel=strike?'shots':'effects';
+  if(!ready()||!levels[channel])return;
   const c=context;
+  const output=buses[channel];
+  if(strike&&strikes[type]){
+    const src=c.createBufferSource();
+    src.buffer=strikes[type];
+    src.connect(output);
+    src.onended=()=>src.disconnect();
+    src.start();
+    return;
+  }
+  // Fall back to local synthesis if a sample is unavailable at the strike.
   function note(hz,delay,len,vol,shape='sine') {
     const time=c.currentTime+delay, env=c.createGain();
     env.gain.setValueAtTime(.001,time);
     env.gain.exponentialRampToValueAtTime(vol,time+.005);
     env.gain.exponentialRampToValueAtTime(.0001,time+len);
-    env.connect(buses.effects);
+    env.connect(output);
     const wave=c.createOscillator();
     wave.type=shape; wave.frequency.value=hz;
     wave.connect(env); wave.start(time);wave.stop(time+len);
@@ -206,13 +224,13 @@ export function sound(type) {
     for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*volume*(1-i/samples.length)**3;
     const src=c.createBufferSource(),filter=c.createBiquadFilter();
     src.buffer=buf;filter.type='lowpass';filter.frequency.value=frequency;
-    src.connect(filter).connect(buses.effects);src.start(c.currentTime+delay);
+    src.connect(filter).connect(output);src.start(c.currentTime+delay);
   }
   if(type==='win'||type==='loss') {
     (type==='win'?[330,415,494,660]:[294,247,196,147]).forEach((hz,i)=>note(hz,i*.14,.75,.12,'triangle'));
-  } else if(type==='out'||type==='safe') {
+  } else if(strike||type==='safe') {
     rustle(5500,.06,.21);
-    if(type==='out'){rustle(1300,.68,.84);note(90,0,.7,.24);}
+    if(type==='shot'){rustle(1300,.68,.84);note(90,0,.7,.24);}
     else {note(2060,0,.14,.04);note(1030,0,.09,.06);}
   } else if(type==='block') {
     note(990,0,.25,.09);note(1480,.08,.25,.06);
