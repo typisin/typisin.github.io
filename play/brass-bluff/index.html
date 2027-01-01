@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><script data-tappzo-frame>if(window!==window.top){const showCard=function({slug:t,daily:r}){if(self===top)return;try{let e=parent;for(;e.location.origin===location.origin;){if(e===top)return;e=e.parent}}catch{}const o=new URLSearchParams(location.search),a=new URL("/embed/open/",location.origin);if(a.searchParams.set("item",t),r){const e=o.get("daily");e==="today"||o.get("mode")==="daily"?a.searchParams.set("daily","today"):t==="gomoku"&&/^\d{4}-\d{2}-\d{2}$/.test(e)&&a.searchParams.set("daily",e)}location.replace(a.href)};
+showCard({"slug":"brass-bluff","daily":true})}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Brass Bluff</title>
+  <link rel="stylesheet" href="game.css">
+  <link rel="preload" as="image" href="cast.webp">
+  <link rel="preload" as="image" href="saloon.webp">
+  <link rel="preload" as="image" href="hands.webp">
+  <link rel="preload" as="fetch" crossorigin href="icons.webp">
+  <link rel="preload" as="fetch" crossorigin href="icons-b.webp">
+  <link rel="preload" as="fetch" crossorigin href="icons-c.webp">
+<script type="module" data-tappzo-pvuv>(()=>{function m(o,s="2026-12-24"){if(!o||!/^\d{4}-\d{2}-\d{2}$/.test(o)||o<s||o>new Date().toISOString().slice(0,10))return;let i=Date.parse(o+"T00:00:00Z");if(Number.isFinite(i)&&new Date(i).toISOString().slice(0,10)===o)return o}function d(o,s){let i;try{i=new URL(o)}catch{return!1}let{searchParams:t,hash:r}=i;return r&&!/^#(games|main|count-three|after-practice|worked-round|edge-check|walkthrough|practice-sheet|instructions-vi|player)$/.test(r)?!1:[...t].every(([e,c])=>/^utm_(source|medium|campaign|content|term|id)$/.test(e)&&/^[\w. -]{1,128}$/.test(c)||e==="via"&&/^(embed|friend|guide|board|rules|chart|sheet|page|x-crib|x-mines|x-daily|x-gomoku|pin-crib|pin-mines)$/.test(c)||e==="mode"&&/^(daily|friendly|no-guess)$/.test(c)||e==="entry"&&(c==="friendly"||c==="player")||e==="publisher"&&c==="gggames"||e==="daily"&&(c==="today"||!!m(c))||e==="game"&&s.includes(c))}function g(o,s){let i=window;if(!o||i.tappzoPvuvStarted||window.top!==window||location.origin!=="https://tappzo.com"||navigator.doNotTrack==="1"||navigator.webdriver||!d(location.href,s)||document.referrer&&!d(document.referrer,s))return;i.tappzoPvuvStarted=!0;let t=[],r="loading";function e(){r="failed",t.length=0}function c(a,l){if(!(r==="failed"||!d(location.href,s))){if(r==="loading"){t.length<256&&t.push([a,l]);return}try{i.pvuv?.("event",a,l)}catch{e()}}}let n=document.createElement("script");return n.src="https://www.pvuv.ai/f.js",n.defer=!0,n.referrerPolicy="origin",Object.assign(n.dataset,{site:o,api:"https://in.pvuv.ai",cookieless:"always",sensors:"off",spa:"false"}),n.onerror=e,n.onload=()=>{if(r==="loading"){if(typeof i.pvuv!="function")return e();r="ready";for(let[a,l]of t.splice(0))c(a,l)}},document.head.append(n),c}var h=new Set(["player_redirect","game_area_view","frame_loaded","first_input","first_clear","guide_to_play","game_error","play_10s","play_30s","play_60s","play_180s","play_300s","play_600s"]),y=["mode_select","first_block_placed","invalid_drop","block_cut","undo_used","hint_used","level_reset","level_exit","level_start","next_level_click","block_rotate","block_placed","tutorial_shown","return_play","level_stuck"],v=new Set([...h,...y,"first_pass","first_clean","brow_finish","brow_next","home_feature","home_random","home_recent","game_load_failed","play_click","favorite_add","favorite_remove","fullscreen","game_card_view","game_card_click","category_click","friendly_guide","friendly_vi","challenge_view","challenge_start","challenge_complete","challenge_score","challenge_play_click","challenge_play_30s","challenge_first_block","challenge_share","challenge_print","challenge_solve","challenge_image_save","game_link_copy","embed_visit","embed_start","embed_play_30s","daily_hub_start","share_click","search_used","search_empty","related_game_click","play_duration","game_start","game_restart","game_pause","game_resume","level_complete","game_win","game_over","game_complete","game_draw"]),f={category:["quick-games","card-games","platformer","tower-defense","puzzle","two-player","ai","all","daily","recent","favorites"],source:["link","filter"],placement:["catalog","daily","frame","credit","home_puzzle","art","play","daily_games","tray","friendly","below_board"],publisher:["gggames"],mode:["daily","friendly","standard","torture","studio","studio-free","studio-daily","tutorial","salon","stencil","mirror","free"],entry:["button","inline","practice","home","guide","daily","tic-tac-toe","connect-four","two-player-guide"],input:["tap","drag","snap"],sweep:["logic","classic"],outcome:["hit","miss","caught","blocked"],result:["level_complete","game_win"],reason:["edge","occupied","no_fit","heartbeat","visible","hidden","restart","resume","pause","level","win","over","draw","complete","reset"],challenge:["crib","mines","patterns","daily","snake","gomoku"],channel:["x-crib","x-mines","x-daily","x-gomoku","pin-crib","pin-mines","friend","rules","chart","sheet","embed","guide","board","page","branches"]},b=["level","results","elapsed","seconds","total_seconds"];function w(o,s,i){let t={};for(let[r,e]of Object.entries(o))typeof e=="number"&&b.includes(r)&&Number.isSafeInteger(e)&&e>=0?t[r]=e:typeof e=="string"&&(r==="game"||r==="target"||r==="sourceGame"?(s.includes(e)||e==="block-puzzle-torture/friendly")&&(t[r]=e):Object.prototype.hasOwnProperty.call(f,r)&&f[r].includes(e)&&(t[r]=e));return i&&s.includes(i)&&(t.game??(t.game=i)),t}function _(o,s){let i=g(o,s);if(!i)return;let t=/^\/(?:ja\/)?games\/([a-z0-9-]+)\/(?:friendly\/)?$/.exec(location.pathname),r=new Set,e=(n,a)=>{r.has(n)||(h.has(n)&&r.add(n),i(n,w(a,s,t?.[1])))};if(t&&"IntersectionObserver"in window){let a=function(){document.hidden||(n.disconnect(),document.querySelectorAll("[data-play],#start-friendly,#frame-box").forEach(l=>n.observe(l)))};var c=a;let n=new IntersectionObserver(l=>{let u=l.find(p=>p.isIntersecting&&p.intersectionRatio>=.5);!u||document.hidden||(e("game_area_view",{game:t[1],entry:u.target.id==="frame-box"?"inline":"button"}),n.disconnect(),document.removeEventListener("visibilitychange",a))},{threshold:.5});a(),document.addEventListener("visibilitychange",a)}window.addEventListener("tappzo:game",n=>{let a=n.detail?.name;if(!v.has(a))return;let l=n.detail.data??{};e(a,l),t&&(a==="level_complete"||a==="game_win")&&e("first_clear",{game:t[1],result:a}),a==="first_input"&&t&&document.referrer.startsWith(location.origin+"/blog/")&&/^\/blog\/[a-z0-9-]+\/$/.test(new URL(document.referrer).pathname)&&e("guide_to_play",l)})}_("NzF4GjB9",["imposter-game","guess-the-flag","higher-or-lower","eyebrow-simulator","word-chain","quarterback-game","pimple-popping-game","daily-intuition-game","rebus-puzzles","arrow-puzzle","brass-bluff","wickbound","solitaire","freecell","blackjack","checkers","connect-four","reversi","hearts","cribbage","freecell-2-decks","vertical-platformer","sky-jump","tower-defense","castle-defense","2048","2048-snake","minesweeper","sudoku","sliding-puzzle","block-puzzle-torture","gomoku","tic-tac-toe","pong","ai-or-human","prompt-guess","ai-trivia","ai-word"]);})();</script></head>
+<body><noscript><style>body>*:not(noscript){display:none!important}a.onsite-link{position:fixed;inset:0;display:grid;place-items:center;background:#10162b;color:white;font:700 18px system-ui}</style><a class="onsite-link" href="/games/brass-bluff/" rel="noopener" target="_blank">Play on Tappzo ↗</a></noscript>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+  <defs>
+    <symbol id="cards" viewBox="0 0 24 24"><path d="M8 5h13v17H8zM5 18 2 3l13-2" /></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v4q0 8 9 12 9-4 9-12V6Z"/><path d="m8 11 3 3 5-5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 7C9 4 5 4 2 5v15q5-2 10 1 5-3 10-1V5q-6-2-10 2v14"/></symbol>
+    <symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8M20 5q6 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 9l5 6m0-6-5 6"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="quill" viewBox="0 0 24 24"><path fill="currentColor" d="M2 22 5.6 15Q6.2 6 22 1l-1.6 6.5-4.8 2.8 4.1-.7-1.7 3-6.3 2.2 4.4.1q-3 3.1-9 2.6L3.6 23ZM6 17l12-12Q9 11 6 17Z" fill-rule="evenodd"/></symbol>
+    <symbol id="shell" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10C7 6 9 2 12 1c3 1 5 5 5 9Zm0 1h10v8H7zm-1 9h12v3H6z"/></symbol>
+    <symbol id="empty" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="spent" viewBox="0 0 24 24"><path d="M5 19 19 5" stroke="currentColor" stroke-linecap="round" stroke-width="3"/></symbol>
+    <symbol id="impact" viewBox="0 0 24 24"><path fill="currentColor" d="m3 3 7 4 3-7 2 7 8-3-6 7 7 4-8 1 2 8-6-6-6 5 1-7-7-1 7-4z"/></symbol>
+  </defs>
+</svg>
+<main id="game">
+  <header id="bar">
+    <strong id="bout"></strong>
+    <div id="progress">
+      <b></b>
+      <div class="slots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="tools"></div>
+    <div id="voice" aria-live="polite" aria-atomic="true"></div>
+  </header>
+  <section id="room">
+    <div id="seats"></div>
+    <div id="desk">
+      <div id="readout"><div id="odds"></div></div>
+      <div id="prop" aria-hidden="true">
+        <div class="fallback"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <canvas></canvas>
+      </div>
+      <div id="supply"><button type="button" class="back" id="deck" data-do="library"></button><small id="following"></small></div>
+    </div>
+  </section>
+  <div id="call" aria-live="polite"></div>
+  <div id="foreground">
+    <div class="glove left"></div><div class="glove right"></div>
+    <div id="hand"></div>
+  </div>
+  <div id="deal" aria-hidden="true"></div>
+  <div id="curtain" hidden>
+    <div class="rays"></div><div id="sparks"></div>
+    <div class="poster"><small></small><h1></h1></div>
+    <div class="intro-line"><b></b><span></span></div>
+    <button type="button" data-do="skip"></button>
+  </div>
+  <div id="flash" aria-hidden="true"></div>
+</main>
+<dialog id="popup" aria-labelledby="title"></dialog>
+<script type="module" src="game.js"></script>
+</body></html>
